@@ -1,0 +1,108 @@
+\documentclass[11pt]{article}
+\input{../_template/preamble.tex}
+
+\title{\textcolor{fsblue}{\textbf{Chapter 10 — Limit Theorems}}\\[2pt]
+\large Frankfurt School · Statistics \& Probability · Study Guide}
+\author{Claude — personal tutor}\date{}
+\begin{document}
+\maketitle
+\hrule\vspace{4pt}
+\noindent\textit{Based on the course deck (Schira, ch.~12). What happens as $n\to\infty$: the law of
+large numbers, the fundamental theorem of statistics, and the \textbf{central limit theorem} — the
+reason the normal distribution rules everything. This is the bridge to inference (Ch.~11--13). Every
+number recomputed in Python.}
+\vspace{6pt}\hrule
+\tableofcontents\vspace{8pt}
+
+\section{Setup: i.i.d.\ sums and means}
+\begin{formulabox}
+Let $X_1,\dots,X_n$ be \textbf{i.i.d.}\ (independent, identically distributed) with $E(X_i)=\mu$,
+$V(X_i)=\sigma^2$. Define
+\[ S_n=\sum_{i=1}^n X_i,\qquad \bar X_n=\tfrac1n S_n. \]
+Then $E(\bar X_n)=\mu$, $V(\bar X_n)=\dfrac{\sigma^2}{n}$ (and $E(S_n)=n\mu$, $V(S_n)=n\sigma^2$).
+\end{formulabox}
+
+\section{Law of large numbers (LLN)}
+\begin{formulabox}
+\textbf{Weak LLN:} for any $\varepsilon>0$, $\;P(|\bar X_n-\mu|\ge\varepsilon)\to0$ as $n\to\infty$
+(written $\operatorname{plim}\bar X_n=\mu$, ``convergence in probability'').\\
+\textbf{Strong LLN:} $P(\lim_{n\to\infty}\bar X_n=\mu)=1$ (``almost sure'').\\
+\textbf{Bernoulli's LLN} (special case): the relative frequency $h_n\to p$.
+\end{formulabox}
+\begin{intuition}
+Proof in one line via Chebyshev: $P(|\bar X_n-\mu|\ge\varepsilon)\le\dfrac{\sigma^2}{\varepsilon^2 n}\to0$.
+The sample mean's variance $\sigma^2/n$ vanishes, so it collapses onto $\mu$.
+\end{intuition}
+\begin{example}
+9114 historical lottery numbers ($U(49)$): theory $\mu=25$, $\sigma=\sqrt{200}=14.1421$; empirical
+$\bar x=25.2211$, $s=14.1651$ — almost exactly on target.
+\begin{center}\includegraphics[width=0.5\linewidth]{figures/lln_mean.pdf}\end{center}
+\end{example}
+\begin{mistake}
+The \textbf{gambler's fallacy}: ``red is overdue.'' The LLN says \emph{averages} stabilise, not that
+past outcomes get ``balanced out.'' Independent spins have no memory; betting on rare/frequent past
+numbers is not rational.
+\end{mistake}
+
+\section{Fundamental theorem of statistics}
+\begin{formulabox}
+The empirical CDF converges to the true CDF:
+\[ P\Big(\lim_{n\to\infty}H_n(x)=F(x)\Big)=1. \]
+\end{formulabox}
+\begin{intuition}
+Not only the mean (LLN) but the \emph{entire distribution} can be recovered from a large sample. This
+is what licenses estimating $F$ from data.
+\end{intuition}
+
+\section{Central limit theorem (CLT)}
+\begin{formulabox}
+For i.i.d.\ $X_i$ with mean $\mu$, variance $\sigma^2$, the standardized sum/mean
+\[ Z_n=\frac{S_n-n\mu}{\sigma\sqrt n}=\frac{\bar X_n-\mu}{\sigma/\sqrt n}\ \xrightarrow{\ n\to\infty\ }\ N(0,1). \]
+\end{formulabox}
+\begin{intuition}
+The magic: \textbf{no assumption on the original distribution}. Whatever the $X_i$ look like (skewed,
+discrete, weird), the sum/mean becomes approximately normal. This is why the normal distribution is
+everywhere and why empirical data so often look bell-shaped.
+\begin{center}\includegraphics[width=0.95\linewidth]{figures/clt_dice.pdf}\end{center}
+\end{intuition}
+\begin{formulabox}
+\textbf{De Moivre--Laplace} (CLT for Bernoulli): the binomial $B_n$ ($\mu=np$, $\sigma^2=npq$) and the
+proportion $H_n=\tfrac1n B_n$ ($\mu=p$, $\sigma^2=pq/n$) satisfy
+\[ Z_n=\frac{B_n-np}{\sqrt{npq}}=\frac{H_n-p}{\sqrt{pq/n}}\ \to\ N(0,1). \]
+\end{formulabox}
+\begin{center}\includegraphics[width=0.85\linewidth]{figures/demoivre.pdf}\end{center}
+
+\section{Normal distribution as an approximation}
+\begin{formulabox}
+For large $n$, approximate sums/means by the normal:
+\[ P(a<Y\le b)\approx \Phi\!\Big(\tfrac{b-\mu_Y}{\sigma_Y}\Big)-\Phi\!\Big(\tfrac{a-\mu_Y}{\sigma_Y}\Big), \]
+with $Y=S_n$ ($\mu_Y=n\mu,\sigma_Y^2=n\sigma^2$), $\bar X_n$ ($\mu,\sigma^2/n$), or $B_n$ ($np,npq$).
+\end{formulabox}
+\begin{example}[BAföG clerk]
+Processing time $\mu=35$, $\sigma=18$ min. Finish $>15$ applications in an 8h ($480$ min) day means
+$S_{16}\le480$. By CLT $S_{16}\approx N(560,\,72^2)$ ($E=35\cdot16=560$, $\sigma=18\sqrt{16}=72$):
+\[ P(S_{16}\le480)\approx\Phi\!\Big(\tfrac{480-560}{72}\Big)=\Phi(-1.11)=0.1335. \]
+\begin{center}\includegraphics[width=0.5\linewidth]{figures/bafoeg.pdf}\end{center}
+\end{example}
+\begin{formulabox}
+\textbf{Continuity correction} for \emph{discrete} $Y$ (step $1\Rightarrow Sk=\tfrac12$):
+\[ P(Y\le y)\approx\Phi\!\Big(\tfrac{y+\tfrac12-\mu_Y}{\sigma_Y}\Big). \]
+\textbf{Rules of thumb:} approximation good for $n>30$; for binomials require $npq>9$.
+\begin{center}\includegraphics[width=0.5\linewidth]{figures/continuity.pdf}\end{center}
+\end{formulabox}
+\begin{mistake}
+Forgetting the continuity correction when approximating a \emph{discrete} (binomial) variable, or
+applying it to a \emph{continuous} one. Use $\pm\tfrac12$ only for integer-valued variables.
+\end{mistake}
+
+\section*{Chapter 10 — mastery checklist}
+\addcontentsline{toc}{section}{Mastery checklist}
+\begin{enumerate}[nosep]
+  \item State $E(\bar X_n)=\mu$, $V(\bar X_n)=\sigma^2/n$.
+  \item Weak vs.\ strong LLN; Bernoulli's $h_n\to p$; the Chebyshev proof; gambler's fallacy.
+  \item Fundamental theorem: $H_n\to F$.
+  \item State the CLT and why it needs no assumption on the source distribution.
+  \item De Moivre--Laplace: standardize a binomial to $N(0,1)$.
+  \item Normal approximation of sums/means/binomials, with continuity correction and the $n>30$ / $npq>9$ rules.
+\end{enumerate}
+\end{document}

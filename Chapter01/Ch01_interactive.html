@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 1 · Statistical Attributes &amp; Variables</title>
+<link rel="stylesheet" href="../assets/shared.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/contrib/auto-render.min.js"></script>
+<style>
+  /* Chapter-1-specific layout only; the page shell, .card, button, .note,
+     .howto/.selfcheck/.gloss primitives all live in ../assets/shared.css. */
+  .wrap{max-width:1080px;margin:18px auto;padding:0 18px;display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .card.full{grid-column:1/3;}
+  canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;}
+  table{border-collapse:collapse;width:100%;font-size:13px;}
+  th,td{border:1px solid #e0e4ea;padding:5px 8px;text-align:center;}
+  th{background:var(--grey);color:var(--fsblue);}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:8px 0 4px;font-size:13px;}
+  .pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:600;}
+  .ok{background:#e6f4ec;color:#14552d;} .bad{background:#fbeaea;color:var(--red);}
+  .edge{display:flex;gap:6px;align-items:center;margin:3px 0;font-size:13px;}
+  input[type=range]{width:160px;}
+  button.active{background:var(--fsblue);color:#fff;}
+  /* warning callout used by the histogram when a boundary lands on a data value */
+  .warn{display:none;margin:8px 0 0;font-size:12.5px;line-height:1.5;background:#fff6e6;
+        border-left:4px solid #b8860b;border-radius:8px;padding:9px 11px;color:#6b4e00;}
+  .warn.show{display:block;}
+  /* classify-the-characteristic sorter */
+  .quizrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:9px 0;font-size:13.5px;}
+  .quizrow .item{flex:1 1 200px;min-width:0;font-weight:600;}
+  .opts{display:flex;flex-wrap:wrap;gap:6px;}
+  .opt{border:1px solid var(--line);background:#fff;color:var(--ink);padding:4px 9px;border-radius:7px;
+       cursor:pointer;font-size:12.5px;font-weight:600;}
+  .opt:hover{background:var(--grey);}
+  .opt.sel{border-color:var(--fsblue);}
+  .opt.right{background:#e6f4ec;border-color:#14552d;color:#14552d;}
+  .opt.wrong{background:#fbeaea;border-color:var(--red);color:var(--red);}
+  .verdict{font-size:12.5px;font-weight:600;margin-top:4px;min-height:16px;}
+  /* IC checklist */
+  .ictable{width:100%;font-size:13px;border-collapse:collapse;margin-top:6px;}
+  .ictable td,.ictable th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;}
+  .ictable th{background:var(--grey);color:var(--fsblue);width:120px;}
+  .icok{color:#14552d;font-weight:700;}
+  /* M(ω) → X(ω) coding toggle */
+  .mxgrid{display:grid;grid-template-columns:1fr auto 1fr;gap:6px 14px;align-items:center;
+          font-size:14px;margin-top:8px;}
+  .mxgrid .head{font-weight:700;color:var(--fsblue);font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;}
+  .chip{background:var(--grey);border:1px solid var(--line);border-radius:7px;padding:4px 9px;text-align:center;}
+  .arrow{color:var(--accent);font-weight:700;text-align:center;}
+  .numchip{background:color-mix(in srgb,var(--accent) 14%,#fff);border:1px solid var(--accent);
+           border-radius:7px;padding:4px 9px;text-align:center;font-weight:700;color:var(--ink);}
+  @media(max-width:760px){ .wrap{grid-template-columns:1fr;} .card.full{grid-column:auto;} }
+</style>
+</head>
+<body data-chapter="1" data-part="I">
+<script src="../assets/site.js"></script>
+<header>
+  <h1>Chapter 1 · Statistical Attributes &amp; Variables</h1>
+  <p>Dataset (\(n=20\)): \(1.6\times 2\), \(3.0\times 4\), \(4.1\times 8\), \(5.0\times 6\) — the deck's running example. Classify characteristics, code \(M\to X\), then build the frequency table, the empirical CDF, and the histogram.</p>
+</header>
+
+<div class="wrap">
+
+  <!-- ===== TOP GUIDANCE ===== -->
+  <div class="card full">
+    <div class="howto">
+      <h4>Goal of this page</h4>
+      <p>By the end you should be able to: (1) name a population by its <span class="gloss" tabindex="0" data-tip="Identification criteria — the time, space and objective rule that fix exactly which units belong to the population \(\Omega\).">IC (time / space / objectivity)</span>; (2) tell the raw characteristic
+      <span class="gloss" tabindex="0" data-tip="\(M(\omega)\): the raw attribute of unit \(\omega\) — may be a word like 'female' or 'green'.">\(M(\omega)\)</span> from the numeric variable
+      <span class="gloss" tabindex="0" data-tip="\(X(\omega)\): a rule that maps each unit to a REAL NUMBER, \(x=X(\omega)=\mathrm{Func}(M(\omega))\).">\(X(\omega)\)</span>; (3) classify a characteristic as nominal / ordinal / cardinal; (4) read the empirical CDF
+      <span class="gloss" tabindex="0" data-tip="Empirical cumulative distribution function \(H(x)=\mathrm{relF}(X\le x)\): the running share of data at or below x.">\(H(x)\)</span>; and (5) explain why unequal-width bins use <b>density</b> \(=h_i/\)<span class="gloss" tabindex="0" data-tip="\(\Delta_i\) (delta) = class width = \(\xi_i-\xi_{i-1}\).">\(\Delta_i\)</span>, not raw height.</p>
+      <p><b>What to try:</b> work the cards top-to-bottom. Each panel has a self-check — predict first, then reveal. Sampling (pure vs representative) is a definitions-only topic; it is written up in the study guide's new <i>“Subpopulations &amp; random samples”</i> section (deck §1.3) — see the pointer in the last card.</p>
+    </div>
+  </div>
+
+  <!-- ===== NEW: CLASSIFY THE CHARACTERISTIC ===== -->
+  <div class="card full">
+    <h2>A · Classify the characteristic — scale &amp; type</h2>
+    <p class="note">Two independent classifications (deck §1.2). <b>Scale:</b>
+      <span class="gloss" tabindex="0" data-tip="Nominal: only equal / not-equal is meaningful. Always qualitative. E.g. car colour, nationality.">nominal</span> ·
+      <span class="gloss" tabindex="0" data-tip="Ordinal: a meaningful ranking exists, but the size of the gaps is NOT meaningful. E.g. school grades, league position.">ordinal</span> ·
+      <span class="gloss" tabindex="0" data-tip="Cardinal (metric): differences between values are meaningful. E.g. revenue, GDP, weight.">cardinal</span>.
+      For cardinal, also say <b>discrete</b> (countable) or <b>continuous</b> (any value in an interval).
+      Pick the best label for each; the card grades you.</p>
+    <div id="quiz"></div>
+    <div class="howto">
+      <h4>What to notice</h4>
+      <p>Nominal is always qualitative. Ordinal data carries order but you must <b>not</b> average it (don't average grades). Only cardinal data lets you compare the size of differences.</p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Bundesliga table positions (1st, 2nd, 3rd …): which scale, and what must you <i>not</i> do with them?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer"><b>Ordinal.</b> The ranking is meaningful, but the “distance” between 1st and 2nd need not equal 2nd-to-3rd in points — so do <b>not</b> average rank numbers or treat gaps as equal. (Whether a bare rank also counts as “quantitative” is a convention; what the deck tests is that it is ordinal.)</div>
+    </div>
+  </div>
+
+  <!-- ===== NEW: IDENTIFICATION CRITERIA CHECKLIST ===== -->
+  <div class="card">
+    <h2>B · Identification criteria (IC) — is this a valid population?</h2>
+    <p class="note">A population \(\Omega=\{\omega \mid \omega \text{ fulfils the IC}\}\). The IC must fix all three of
+      <span class="gloss" tabindex="0" data-tip="WHEN the units are observed — a date or period.">time</span>,
+      <span class="gloss" tabindex="0" data-tip="WHERE / which legal-geographic scope the units belong to.">space</span>,
+      <span class="gloss" tabindex="0" data-tip="An OBJECTIVE, precise rule for membership so any two analysts agree on who is in.">objectivity</span>.
+      Toggle the worked deck example below.</p>
+    <div class="controls">
+      <button id="icGood" class="active" onclick="setIC('good')">Valid example</button>
+      <button id="icBad" onclick="setIC('bad')">Under-specified</button>
+    </div>
+    <div id="icPhrase" class="stat" style="margin:6px 0;"></div>
+    <table class="ictable"><tbody id="icBody"></tbody></table>
+    <p class="note" id="icVerdict"></p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> A bank says “we studied <i>our customers</i>.” Why is that not yet a well-defined population?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">It states no IC. Add <b>time</b> (e.g. customers as of 31 Dec 2024), <b>space</b> (which legal entity / country), and an <b>objective rule</b> for “customer” (e.g. holds an active account with balance \(\gt 0\)). Only then is membership in \(\Omega\) unambiguous.</div>
+    </div>
+  </div>
+
+  <!-- ===== NEW: M(ω) vs X(ω) CODING TOGGLE ===== -->
+  <div class="card">
+    <h2>C · Characteristic \(M(\omega)\) → variable \(X(\omega)\)</h2>
+    <p class="note">The raw characteristic
+      <span class="gloss" tabindex="0" data-tip="\(M(\omega)\): the attribute as recorded — may be a word.">\(M(\omega)\)</span>
+      can be a word; the statistical variable
+      <span class="gloss" tabindex="0" data-tip="\(X(\omega)=\mathrm{Func}(M(\omega))\) maps every unit to a REAL NUMBER.">\(X(\omega)\)</span>
+      is <b>always a real number</b>: \(x=X(\omega)=\mathrm{Func}(M(\omega))\). Flip the switch to see a coding rule applied.</p>
+    <div class="controls">
+      <button id="mxRaw" class="active" onclick="setMX('raw')">Show \(M(\omega)\) (raw)</button>
+      <button id="mxCode" onclick="setMX('code')">Apply coding → \(X(\omega)\)</button>
+    </div>
+    <div id="mxExample" class="note" style="margin:2px 0 0;"></div>
+    <div id="mxGrid" class="mxgrid"></div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Eye colour is recorded as \(\{\text{blue, green, grey, brown}\}\). Is “blue” a value of \(M\) or of \(X\)?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Of <b>M</b> (the characteristic) — “blue” is a non-numeric mode. A variable \(X\) would have to assign it a real number (e.g. blue \(\to 1\)). Writing \(X(\omega)=\) “blue” is impossible: \(X\) always outputs a number.</div>
+    </div>
+  </div>
+
+  <!-- ===== EXISTING: FREQUENCY TABLE ===== -->
+  <div class="card">
+    <h2>1 · Frequency table</h2>
+    <table id="freqTable"></table>
+    <p class="note">Built automatically from the data. Notice \(\sum n_i=20\) and \(\sum h_i=1\); the cumulative column is the empirical
+      <span class="gloss" tabindex="0" data-tip="\(\mathrm{relF}(X=x_i)=n_i/n\) — the share of the data taking the value \(x_i\).">relative frequency</span> built into
+      <span class="gloss" tabindex="0" data-tip="Empirical CDF \(H(x)=\mathrm{relF}(X\le x)\): running cumulative share up to x.">\(H(x)\)</span>.</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> From the table, compute \(\mathrm{relF}(1.6\lt X\le 4.1)=H(4.1)-H(1.6)\).</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(H(4.1)-H(1.6)=0.70-0.10=\) <b>0.60</b>. (The values 3.0 and 4.1: \(0.20+0.40=0.60\).)</div>
+    </div>
+  </div>
+
+  <!-- ===== EXISTING: CDF ===== -->
+  <div class="card">
+    <h2>2 · Empirical CDF \(H(x)\) — the step function</h2>
+    <canvas id="cdf" width="520" height="300"></canvas>
+    <p class="note">Right-continuous staircase: it jumps up at each value by \(h_i\) and is flat in between.
+      <span class="gloss" tabindex="0" data-tip="\(H(x)=\mathrm{relF}(X\le x)\): the share of observations at or below x.">\(H(x)=\mathrm{relF}(X\le x)\)</span>.</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Read \(H(4.1)\) off the staircase: what share of the data is \(\le 4.1\)?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(H(4.1)=\) <b>0.70</b> \(\to\) 70% of observations are \(\le 4.1\). The step at \(x=4.1\) jumps from 0.30 up to 0.70 (a jump of \(h=0.40\)).</div>
+    </div>
+  </div>
+
+  <!-- ===== EXISTING: HISTOGRAM ===== -->
+  <div class="card full">
+    <h2>3 · Histogram — class width vs. bar height</h2>
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>Drag a boundary
+        <span class="gloss" tabindex="0" data-tip="\(\xi_i\) (xi) = a class limit / boundary you can drag.">\(\xi_i\)</span>
+        and watch each bar's <b>area</b>. In <b>Density</b> mode the areas always sum to 1, no matter how you split the classes. Then click <b>Frequency (naive)</b> and predict — before you look — which bar gets unfairly tall.</p>
+    </div>
+    <div class="controls">
+      <span>Height rule:</span>
+      <button id="btnDensity" class="active" onclick="setMode('density')">Density \(h_i/\)<span class="gloss" tabindex="0" data-tip="\(\Delta_i\) = class width = \(\xi_i-\xi_{i-1}\).">\(\Delta_i\)</span> (correct)</button>
+      <button id="btnFreq" onclick="setMode('freq')">Frequency \(h_i\) (naive)</button>
+      <span id="areaPill" class="pill ok"></span>
+    </div>
+    <div id="edges"></div>
+    <canvas id="hist" width="1040" height="340"></canvas>
+    <div id="histWarn" class="warn"></div>
+    <p class="note" id="histNote"></p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> A class spans \((10, 20]\) and holds 30% of the data. What histogram bar <b>height</b> (density) should you plot?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">density \(=h_i/\Delta_i=0.30/10=\) <b>0.03</b>. (Then area \(=0.03\times 10=0.30=\) the class frequency, as it must.)</div>
+    </div>
+  </div>
+
+  <!-- ===== NEW: SAMPLING POINTER ===== -->
+  <div class="card full">
+    <h2>D · Subpopulations &amp; random samples (deck §1.3)</h2>
+    <p class="note">If a full census of \(\Omega\) is infeasible, you study a <b>proper subset</b>
+      <span class="gloss" tabindex="0" data-tip="\(\Omega^* \subset \Omega\): a proper subset of the population — a subpopulation / sample.">\(\Omega^* \subset \Omega\)</span>,
+      a <b>sample</b>. It is a <b>random sample</b> if chance played a significant role in selection. Two schemes:
+      <span class="gloss" tabindex="0" data-tip="Pure random sampling: every part of the population has the SAME chance of being selected.">pure</span> (equal chance for every unit) and
+      <span class="gloss" tabindex="0" data-tip="Representative random sampling: the sample is built to match the population on auxiliary traits that have a statistical relationship to the target characteristic.">representative</span> (match the sample's structure to the population on auxiliary traits).</p>
+    <div class="howto">
+      <h4>Why this card is text-only</h4>
+      <p>Sampling is a <b>definitions</b> topic — no calculation — so it lives in full in the study guide's new <i>“Subpopulations &amp; random samples”</i> section, with the 3000-voter Sunday-question election-forecast example. This card is the pointer so nothing in deck §1.3 is missing here.</p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> (Deck control question 3.) Why are mainly <b>representative</b> random samples used in practice rather than pure equal-chance ones?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Because the structure of the target characteristic (e.g. party preference) is <b>unknown before sampling</b>. A pure equal-chance draw could, by luck, still mis-match the population on auxiliary traits — gender, age, region, occupation, student status — that have a <b>statistical relationship</b> to the target. Matching the sample to the population on those traits gives a more realistic, less biased estimate for \(\Omega\).</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   Crisp-canvas helper: scale the backing store to devicePixelRatio
+   while keeping all drawing in the original DESIGN (CSS-pixel)
+   coordinate space. Returns the design width/height so draw code
+   never reads canvas.width/height (which are now dpr-inflated).
+   ============================================================ */
+function fitCanvas(canvas){
+  const dpr = window.devicePixelRatio || 1;
+  // design size = the width/height attributes set in the markup
+  const cssW = canvas.dataset.w ? +canvas.dataset.w
+             : (canvas._w || (canvas._w = canvas.width));
+  const cssH = canvas.dataset.h ? +canvas.dataset.h
+             : (canvas._h || (canvas._h = canvas.height));
+  canvas.dataset.w = cssW; canvas.dataset.h = cssH;
+  canvas.width  = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);   // 1 unit = 1 CSS pixel
+  return {ctx, W:cssW, H:cssH, dpr};
+}
+
+const data=[].concat(Array(2).fill(1.6),Array(4).fill(3.0),Array(8).fill(4.1),Array(6).fill(5.0));
+const n=data.length;
+
+/* ---------- distinct value table ---------- */
+function distinct(){
+  const m=new Map();data.forEach(v=>m.set(v,(m.get(v)||0)+1));
+  const vals=[...m.keys()].sort((a,b)=>a-b);let cum=0;
+  return vals.map(v=>{const ni=m.get(v),hi=ni/n;cum+=hi;return{v,ni,hi,Hi:cum};});
+}
+const dt=distinct();
+
+/* ---------- A · classify-the-characteristic sorter ---------- */
+const quizItems=[
+  {label:'Car colour (red, blue, …)',      scale:'nominal'},
+  {label:'Nationality',                     scale:'nominal'},
+  {label:'School grades (1–6)',             scale:'ordinal'},
+  {label:'Credit rating (AAA, AA, A, …)',   scale:'ordinal'},
+  {label:'Number of children',              scale:'cardinal-discrete'},
+  {label:'Body height (cm)',                scale:'cardinal-continuous'},
+  {label:'Body weight (kg)',                scale:'cardinal-continuous'},
+];
+const quizOptions=[
+  {key:'nominal',             txt:'Nominal'},
+  {key:'ordinal',             txt:'Ordinal'},
+  {key:'cardinal-discrete',   txt:'Cardinal · discrete'},
+  {key:'cardinal-continuous', txt:'Cardinal · continuous'},
+];
+const quizWhy={
+  'nominal':'Only equal / not-equal is meaningful → nominal (always qualitative).',
+  'ordinal':'A meaningful ranking exists but gap sizes are not → ordinal. Do not average it.',
+  'cardinal-discrete':'Differences are meaningful and the values are countable → cardinal, discrete.',
+  'cardinal-continuous':'Differences are meaningful and any value in an interval is possible → cardinal, continuous.'
+};
+(function buildQuiz(){
+  const host=document.getElementById('quiz');
+  quizItems.forEach((it,qi)=>{
+    const row=document.createElement('div');row.className='quizrow';
+    const lab=document.createElement('div');lab.className='item';lab.textContent=it.label;
+    const opts=document.createElement('div');opts.className='opts';
+    quizOptions.forEach(o=>{
+      const b=document.createElement('button');b.className='opt';b.textContent=o.txt;
+      b.onclick=()=>gradeQuiz(qi,o.key,row,b);
+      opts.appendChild(b);
+    });
+    const verdict=document.createElement('div');verdict.className='verdict';verdict.id='qv'+qi;
+    row.appendChild(lab);row.appendChild(opts);
+    host.appendChild(row);host.appendChild(verdict);
+  });
+})();
+function gradeQuiz(qi,chosen,row,btn){
+  const correct=quizItems[qi].scale;
+  row.querySelectorAll('.opt').forEach(b=>b.classList.remove('sel','right','wrong'));
+  btn.classList.add('sel');
+  const v=document.getElementById('qv'+qi);
+  if(chosen===correct){
+    btn.classList.add('right');
+    v.style.color='#14552d';
+    v.textContent='✓ Correct — '+quizWhy[correct];
+  }else{
+    btn.classList.add('wrong');
+    // also reveal the right one
+    row.querySelectorAll('.opt').forEach(b=>{
+      if(b.textContent===quizOptions.find(o=>o.key===correct).txt) b.classList.add('right');
+    });
+    v.style.color='var(--red)';
+    v.textContent='✗ Not quite — '+quizWhy[correct];
+  }
+}
+
+/* ---------- B · identification-criteria checklist ---------- */
+const icData={
+  good:{
+    phrase:'“Registered bankruptcies of building companies in North Rhine-Westphalia in April 2002.”',
+    rows:[
+      ['Time','April 2002',true],
+      ['Space','North Rhine-Westphalia',true],
+      ['Objectivity','“registered bankruptcy of a building company” — an objective, checkable rule',true],
+    ],
+    verdict:'All three IC are fixed → membership in Ω is unambiguous → a valid population.'
+  },
+  bad:{
+    phrase:'“Bankruptcies.”',
+    rows:[
+      ['Time','— not stated',false],
+      ['Space','— not stated',false],
+      ['Objectivity','“bankruptcies” of what kind of unit? unclear',false],
+    ],
+    verdict:'No time/space fence and no precise rule → two analysts would disagree on who is in. Not yet a population — add all three IC.'
+  }
+};
+function setIC(which){
+  document.getElementById('icGood').classList.toggle('active',which==='good');
+  document.getElementById('icBad').classList.toggle('active',which==='bad');
+  const d=icData[which];
+  document.getElementById('icPhrase').innerHTML='<div class="lab">Example population</div><div style="font-size:14px;font-weight:600;color:var(--fsblue)">'+d.phrase+'</div>';
+  let body='';
+  d.rows.forEach(r=>{
+    const mark=r[2]?'<span class="icok">✓</span>':'<span style="color:var(--red);font-weight:700">✗</span>';
+    body+='<tr><th>'+r[0]+'</th><td>'+mark+' '+r[1]+'</td></tr>';
+  });
+  document.getElementById('icBody').innerHTML=body;
+  document.getElementById('icVerdict').textContent=d.verdict;
+}
+
+/* ---------- C · M(ω) → X(ω) coding toggle ---------- */
+const mxExample='Characteristic M = gender ∈ {male, female, diverse}. A coding rule maps each word to a real number.';
+const mxRows=[['male',0],['female',1],['diverse',2]];
+function setMX(which){
+  document.getElementById('mxRaw').classList.toggle('active',which==='raw');
+  document.getElementById('mxCode').classList.toggle('active',which==='code');
+  document.getElementById('mxExample').textContent=mxExample;
+  const g=document.getElementById('mxGrid');
+  if(which==='raw'){
+    let h='<div class="head">unit ω</div><div></div><div class="head">M(ω) — raw attribute</div>';
+    mxRows.forEach((r,i)=>{
+      h+='<div class="chip">ω<sub>'+(i+1)+'</sub></div><div class="arrow">→</div><div class="chip">'+r[0]+'</div>';
+    });
+    g.innerHTML=h;
+  }else{
+    let h='<div class="head">M(ω)</div><div></div><div class="head">X(ω) — a real number</div>';
+    mxRows.forEach(r=>{
+      h+='<div class="chip">'+r[0]+'</div><div class="arrow">↦</div><div class="numchip">'+r[1]+'</div>';
+    });
+    g.innerHTML=h;
+  }
+}
+
+/* ---------- 1 · frequency table ---------- */
+(function(){
+  let h="<tr><th>x<sub>i</sub></th><th>n<sub>i</sub></th><th>h<sub>i</sub></th><th>H<sub>i</sub></th></tr>";
+  dt.forEach(r=>h+=`<tr><td>${r.v.toFixed(1)}</td><td>${r.ni}</td><td>${r.hi.toFixed(2)}</td><td>${r.Hi.toFixed(2)}</td></tr>`);
+  h+=`<tr><th>Σ</th><th>${n}</th><th>1.00</th><th>—</th></tr>`;
+  document.getElementById('freqTable').innerHTML=h;
+})();
+
+/* ---------- 2 · CDF plot ---------- */
+function drawCDF(){
+  const c=document.getElementById('cdf');
+  const {ctx:x,W,H}=fitCanvas(c);
+  const pad=42;const xmin=0,xmax=6;
+  const X=v=>pad+(v-xmin)/(xmax-xmin)*(W-2*pad);
+  const Y=p=>H-pad-p*(H-2*pad);
+  x.clearRect(0,0,W,H);
+  // axes
+  x.strokeStyle="#aab2bd";x.lineWidth=1;x.beginPath();
+  x.moveTo(pad,Y(0));x.lineTo(W-pad,Y(0));x.moveTo(pad,Y(0));x.lineTo(pad,Y(1)-6);x.stroke();
+  x.fillStyle="#5a6573";x.font="11px sans-serif";x.textAlign="left";
+  for(let p=0;p<=1;p+=.25){
+    x.fillText(p.toFixed(2),8,Y(p)+4);
+    x.strokeStyle="#eef1f5";x.beginPath();x.moveTo(pad,Y(p));x.lineTo(W-pad,Y(p));x.stroke();
+  }
+  x.textAlign="center";
+  for(let v=0;v<=6;v++){x.fillText(v,X(v),Y(0)+16);}
+  x.textAlign="left";
+  // step
+  x.strokeStyle="#003366";x.lineWidth=2.5;x.beginPath();
+  let prev=0;x.moveTo(X(xmin),Y(0));
+  dt.forEach(r=>{x.lineTo(X(r.v),Y(prev));x.lineTo(X(r.v),Y(r.Hi));prev=r.Hi;});
+  x.lineTo(X(xmax),Y(prev));x.stroke();
+  dt.forEach(r=>{x.fillStyle="#b48c28";x.beginPath();x.arc(X(r.v),Y(r.Hi),4,0,2*Math.PI);x.fill();});
+}
+
+/* ---------- 3 · histogram ---------- */
+let edges=[0,2,4,4.5,6];
+let mode='density';
+function classFreq(a,b){let c=0;data.forEach(v=>{if(v>a&&v<=b)c++;});return c/n;}
+function setMode(m){mode=m;
+  document.getElementById('btnDensity').classList.toggle('active',m==='density');
+  document.getElementById('btnFreq').classList.toggle('active',m==='freq');
+  draw();}
+function buildEdgeControls(){
+  let h="<div style='font-size:13px;margin-bottom:4px'>Drag interior class boundaries ξ<sub>i</sub>:</div>";
+  for(let i=1;i<edges.length-1;i++){
+    h+=`<div class="edge"><span>ξ<sub>${i}</sub></span>
+      <input type="range" min="0.2" max="5.8" step="0.1" value="${edges[i]}" oninput="moveEdge(${i},this.value,this)">
+      <span id="ev${i}">${edges[i].toFixed(1)}</span></div>`;
+  }
+  document.getElementById('edges').innerHTML=h;
+}
+function moveEdge(i,val,el){
+  val=parseFloat(val);
+  const lo=edges[i-1]+0.1, hi=edges[i+1]-0.1;
+  val=Math.min(hi,Math.max(lo,val));
+  edges[i]=val;
+  document.getElementById('ev'+i).textContent=val.toFixed(1);
+  if(el) el.value=val;            // keep slider thumb in sync after clamping
+  draw();
+}
+function draw(){
+  const c=document.getElementById('hist');
+  const {ctx:x,W,H}=fitCanvas(c);
+  const pad=46;const xmin=0,xmax=6;
+  const X=v=>pad+(v-xmin)/(xmax-xmin)*(W-2*pad);
+  const cls=[];let totalArea=0;
+  for(let i=0;i<edges.length-1;i++){
+    const a=edges[i],b=edges[i+1],w=b-a,hi=classFreq(a,b);
+    const dens=hi/w;cls.push({a,b,w,hi,dens});totalArea+=hi;
+  }
+  const heights=cls.map(k=>mode==='density'?k.dens:k.hi);
+  const ymax=Math.max(...heights,0.1)*1.30;   // a touch more headroom for top labels
+  const Y=p=>H-pad-p/ymax*(H-2*pad);
+  x.clearRect(0,0,W,H);
+  // axes
+  x.strokeStyle="#aab2bd";x.lineWidth=1;x.beginPath();
+  x.moveTo(pad,Y(0));x.lineTo(W-pad,Y(0));x.moveTo(pad,Y(0));x.lineTo(pad,Y(ymax));x.stroke();
+  // x-axis numbers
+  x.fillStyle="#5a6573";x.font="11px sans-serif";x.textAlign="center";
+  for(let v=0;v<=6;v++){x.fillText(v,X(v),Y(0)+15);}
+  // mode label (which quantity the bar HEIGHT represents)
+  x.textAlign="left";
+  x.fillText(mode==='density'?'bar height = density h/Δ':'bar height = frequency h  (naive)',6,18);
+  // bars
+  cls.forEach(k=>{
+    const hgt=mode==='density'?k.dens:k.hi;
+    x.fillStyle=mode==='density'?"rgba(180,140,40,.78)":"rgba(150,30,30,.6)";
+    x.strokeStyle="#1d2733";x.lineWidth=1;
+    const px=X(k.a),pw=X(k.b)-X(k.a),py=Y(hgt),ph=Y(0)-Y(hgt);
+    x.fillRect(px,py,pw,ph);x.strokeRect(px,py,pw,ph);
+  });
+  // dashed boundary lines; labels BELOW the x-axis so they never crowd the tall bar's value labels
+  x.save();
+  x.setLineDash([5,4]);x.strokeStyle="#961e1e";x.lineWidth=1.4;x.font="11px sans-serif";x.textAlign="center";
+  for(let i=1;i<edges.length-1;i++){
+    const ex=X(edges[i]);
+    x.beginPath();x.moveTo(ex,Y(0));x.lineTo(ex,Y(ymax));x.stroke();
+    x.fillStyle="#961e1e";
+    x.fillText("ξ"+i+"="+edges[i].toFixed(1),ex,Y(0)+34);
+  }
+  x.restore();
+  // per-bar value label: show ONLY the quantity that the plotted height represents
+  x.textAlign="center";x.font="11px sans-serif";x.fillStyle="#1d2733";
+  cls.forEach(k=>{
+    const hgt=mode==='density'?k.dens:k.hi;
+    const cx=(X(k.a)+X(k.b))/2;
+    let topY=Y(hgt)-7;
+    if(topY<12) topY=12;
+    const label=mode==='density' ? "d="+k.dens.toFixed(2) : "h="+k.hi.toFixed(2);
+    x.fillText(label,cx,topY);
+  });
+  x.textAlign="left";
+  // area pill
+  const pill=document.getElementById('areaPill');
+  const area=totalArea.toFixed(2);
+  if(mode==='density'){pill.className="pill ok";pill.textContent="Σ areas = Σ h_i = "+area+" ✓ (always 1)";}
+  else{pill.className="pill bad";pill.textContent="Naive: bar AREAS are distorted when widths differ";}
+  // note — generated from the live cls[] so it always narrates the bars on screen
+  const tallest=cls.reduce((a,k)=>((mode==='density'?k.dens>a.dens:k.hi>a.hi)?k:a),cls[0]);
+  const ivl="("+(+tallest.a.toFixed(1))+","+(+tallest.b.toFixed(1))+"]";
+  const pct=Math.round(tallest.hi*100);
+  document.getElementById('histNote').innerHTML= mode==='density'
+    ? "Correct histogram: bar <b>height = density h<sub>i</sub>/Δ<sub>i</sub></b>, so bar <b>area</b> = h<sub>i</sub>. Right now the "+ivl+" class (width "+(+tallest.w.toFixed(1))+") holds "+pct+"% of the data → the tallest density of "+tallest.dens.toFixed(2)+", yet its <i>area</i> is just "+tallest.hi.toFixed(2)+". Drag a boundary: the areas always sum to 1."
+    : "Naive bar chart: bar <b>height = h<sub>i</sub></b>. Now the "+ivl+" class (width "+(+tallest.w.toFixed(1))+") is the <b>tallest</b> bar on the strength of its "+pct+"% share, while wider classes look too small for the share they cover. Only bar <b>area</b> (density mode) compares unequal-width classes fairly. <b>This is the #1 Chapter-1 mistake.</b>";
+  // boundary-on-a-data-value teaching callout (right-closed interval rule)
+  const warn=document.getElementById('histWarn');
+  const dataVals=[1.6,3.0,4.1,5.0];
+  let hitVal=null, hitIdx=null;
+  for(let i=1;i<edges.length-1;i++){
+    const e=edges[i];
+    const m=dataVals.find(v=>Math.abs(v-e)<1e-9);
+    if(m!==undefined){hitVal=m;hitIdx=i;break;}
+  }
+  if(hitVal!==null){
+    const cnt=data.filter(v=>v===hitVal).length;
+    const rightEmpty=classFreq(edges[hitIdx],edges[hitIdx+1])===0;
+    warn.classList.add('show');
+    warn.innerHTML="⚠ A boundary ξ<sub>"+hitIdx+"</sub> sits exactly on the data value <b>"+hitVal.toFixed(1)+
+      "</b> (where "+cnt+" of the 20 points live). Because classes are right-closed <code>(a, b]</code>, all "+cnt+
+      " points fall into the <b>left</b> class (the one whose upper limit is this boundary)"+
+      (rightEmpty?", so the class just to the <b>right</b> starts empty (h=0)":"")+
+      ". Slide the boundary a hair off the data value and watch a point jump between the two classes — that discontinuity is the <b>endpoint rule</b> in action, not a bug.";
+  }else{
+    warn.classList.remove('show');
+    warn.innerHTML="";
+  }
+}
+
+/* ---------- init + redraw on resize (re-apply dpr transform) ---------- */
+function redrawAll(){ drawCDF(); draw(); }
+setIC('good');
+setMX('raw');
+buildEdgeControls();
+redrawAll();
+let rT;
+window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(redrawAll,120);});
+</script>
+</body>
+</html>

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch.8 — Joint Distribution &amp; √n-Law Lab</title>
+<link rel="stylesheet" href="../assets/shared.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/contrib/auto-render.min.js"></script>
+<style>
+  *{box-sizing:border-box;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;}
+  .wrap{max-width:1000px;margin:18px auto;padding:0 18px;display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .card.full{grid-column:1/3;}
+  h2{font-size:16px;color:var(--fsblue);margin:0 0 12px;}
+  table{border-collapse:collapse;margin:0 auto;}
+  td,th{border:1px solid #d5dae2;padding:2px;text-align:center;font-size:13px;}
+  th{background:var(--grey);color:var(--fsblue);}
+  th.clk{cursor:pointer;user-select:none;}
+  th.clk:hover{background:color-mix(in srgb, var(--accent) 16%, #fff);}
+  th.sel{background:var(--accent);color:#fff;}
+  input.cell{width:54px;padding:5px;border:1px solid #cdd4dd;border-radius:5px;text-align:center;font-size:13px;background:#fffdf6;}
+  input.cell:hover{border-color:var(--accent);}
+  .marg{background:#fff7e6;font-weight:600;}
+  .stat{background:var(--grey);border-radius:8px;padding:8px 10px;margin-bottom:8px;}
+  .stat .lab{font-size:11px;color:#5a6573;text-transform:uppercase;letter-spacing:.5px;}
+  .stat .val{font-size:20px;font-weight:700;color:var(--fsblue);}
+  .verdict{font-weight:700;padding:8px;border-radius:8px;text-align:center;margin-top:6px}
+  .ind{background:#e6f4ec;color:var(--green)} .dep{background:#fbeaea;color:var(--red)}
+  .neutral{background:var(--grey);color:#5a6573}
+  .note{font-size:12px;color:#5a6573;line-height:1.5;margin-top:8px}
+  .story{font-size:12.5px;color:var(--fsblue);background:color-mix(in srgb,var(--accent) 8%,#fff);
+    border-left:3px solid var(--accent);border-radius:6px;padding:7px 10px;margin-top:10px;line-height:1.5;}
+  .badge{display:inline-block;font-size:11px;font-weight:600;color:#5a6573;background:var(--grey);
+    border:1px solid #e3e7ec;border-radius:6px;padding:2px 8px;margin-top:8px;}
+  button{border:1px solid var(--fsblue);background:#fff;color:var(--fsblue);padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;margin-right:6px;margin-bottom:6px;}
+  button.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+  canvas{width:100%;height:auto;border:1px solid #e3e7ec;border-radius:8px;background:#fff;}
+  input[type=range]{width:100%}
+  .condtab td,.condtab th{padding:4px 6px;}
+  .condhi{background:color-mix(in srgb,var(--accent) 14%,#fff);font-weight:600;}
+  @media(max-width:760px){
+    .wrap{grid-template-columns:1fr;}
+    .card.full{grid-column:auto;}
+  }
+</style>
+</head>
+<body data-chapter="8" data-part="II">
+<script src="../assets/site.js"></script>
+<header>
+  <h1>Chapter 8 · Joint Distribution &amp; \(\sqrt{n}\)-Law Lab</h1>
+  <p>Edit the joint probabilities (they auto-normalise). Watch marginals, conditionals, covariance, correlation, and the independence test.</p>
+</header>
+<div class="wrap">
+
+  <div class="card full">
+    <div class="howto">
+      <h4>What to try</h4>
+      <p><b>Goal.</b> By the end you can read a joint table, get its marginals (gold) and
+      <span class="gloss" tabindex="0" data-tip="A conditional distribution \(f(Y\mid X=x)\) is the distribution of Y once we already know the value of X — found by taking that row and dividing by its marginal so it sums to 1.">conditionals</span>,
+      test independence, and compute
+      <span class="gloss" tabindex="0" data-tip="Covariance \(c_{XY}=E(XY)-E(X)E(Y)\): a signed measure of the LINEAR co-movement of X and Y. Positive = move together, negative = move oppositely, 0 = no linear link.">Cov</span> and
+      <span class="gloss" tabindex="0" data-tip="\(\rho\) (rho) is the correlation coefficient: covariance rescaled by the two standard deviations so it always lies in \([-1,1]\).">\(\rho\)</span>.</p>
+      <p>1) Click <b>Urn WITH replacement</b> and <b>WITHOUT replacement</b> to see independent vs dependent.
+      2) Click <b>Cov = 0 but DEPENDENT</b> — the headline exam trap.
+      3) Click any <b>X-row or Y-column header</b> in the table to read its conditional distribution below.
+      4) Edit any white cell, then watch the marginals, Cov and verdict update live.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Joint mass \(f(x,y)\) — \(X\in\{1,2,3\}\), \(Y\in\{1,2,3\}\)</h2>
+    <p class="note" style="margin-top:0">Gold cells = <span class="gloss" tabindex="0" data-tip="A marginal distribution is just one variable's row totals \((f_X)\) or column totals \((f_Y)\) — the distribution of that variable ignoring the other.">marginals</span>
+      (row totals \(f_X\), column totals \(f_Y\)). White cells are editable — <b>click any cell to type a new value</b>; the table re-normalises so the nine cells sum to 1.
+      <b>Tip:</b> your typed value is treated as a relative weight, so every cell (including the one you edited) is rescaled to make the total 1 — that is why the number you see may differ from what you typed.</p>
+    <table id="jt"></table>
+    <span class="badge" id="rawbadge"></span>
+    <div style="margin-top:10px">
+      <button id="bWith" onclick="preset('with')">Urn WITH replacement (independent)</button>
+      <button id="bWithout" onclick="preset('without')">Urn WITHOUT replacement (dependent)</button>
+      <button id="bCov0" onclick="preset('cov0')">Cov = 0 but DEPENDENT</button>
+    </div>
+    <div id="story" class="story"></div>
+    <div id="verdict" class="verdict"></div>
+    <p class="note">Independence holds <b>iff</b> every joint cell equals its row-margin \(\times\) column-margin,
+      \(f(x,y)=f_X\cdot f_Y\) — equivalently, every conditional equals the marginal.</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Starting from the dependent urn preset, what single change makes the table
+      <i>independent</i> while keeping the same gold marginals \(f_X=f_Y=[\tfrac12,\tfrac13,\tfrac16]\)?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Replace every cell by the <b>product</b> of its margins: \(f(x,y)=f_X(x)\cdot f_Y(y)\).
+      That is exactly the WITH-replacement table (\([\tfrac14,\tfrac16,\tfrac1{12};\ \tfrac16,\tfrac19,\tfrac1{18};\ \tfrac1{12},\tfrac1{18},\tfrac1{36}]\)). Same marginals,
+      but now every cell = row-margin \(\times\) column-margin, so the verdict turns green and \(\text{Cov}=0\).</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Measures</h2>
+    <div class="stat"><div class="lab">\(E(X),\ E(Y)\)</div><div class="val" id="means">—</div></div>
+    <div class="stat"><div class="lab">\(V(X),\ V(Y)\)</div><div class="val" id="vars">—</div></div>
+    <div class="stat"><div class="lab">\(E(XY)\)</div><div class="val" id="exy">—</div></div>
+    <div class="stat"><div class="lab">
+      <span class="gloss" tabindex="0" data-tip="Covariance \(c_{XY}=E(XY)-E(X)E(Y)\). It only captures the LINEAR part of the relationship; a nonlinear link can give \(\text{Cov}=0\) yet still be dependent.">Cov(X,Y)</span> \(= E(XY)-E(X)E(Y)\)</div>
+      <div class="val" id="cov" style="color:var(--red)">—</div></div>
+    <div class="stat"><div class="lab">
+      <span class="gloss" tabindex="0" data-tip="\(\rho=\text{Cov}/(\sigma_X\cdot\sigma_Y)\): the standardised covariance, always in \([-1,1]\). Same sign as Cov; size shows the strength of the LINEAR link.">Correlation \(\rho\)</span> \(\in [-1,1]\)</div>
+      <div class="val" id="rho">—</div>
+      <div class="note" style="margin-top:2px">\(-1\) = perfect down · \(0\) = no linear link · \(+1\) = perfect up</div></div>
+    <div class="stat"><div class="lab">\(V(X+Y)=V(X)+V(Y)+2\,\text{Cov}\) &nbsp;|&nbsp; \(V(X-Y)=V(X)+V(Y)-2\,\text{Cov}\)</div>
+      <div class="val" id="vsum">—</div>
+      <div class="note" style="margin-top:2px">Note the sign flip: subtraction still <b>adds</b> the variances.</div></div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> On the <b>Cov = 0 but DEPENDENT</b> preset, \(\text{Cov}=0\) yet the verdict is red.
+      How can a table be dependent with zero covariance?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Covariance measures only the <b>linear</b> co-movement. In that preset Y has a
+      <i>symmetric</i> (quadratic-type) shape in X: extreme X (1 or 3) pushes Y to the edges, central X (2)
+      pulls Y to the centre. The up-moves and down-moves cancel, so \(\text{Cov}=0\) — yet the conditionals differ from
+      the marginal \(f_Y=[\tfrac14,\tfrac12,\tfrac14]\): e.g. \(f(Y\mid X=2)=[0,1,0]\), while \(f(Y\mid X=1)=f(Y\mid X=3)=[\tfrac12,0,\tfrac12]\)
+      (these two coincide by the symmetry). Since no conditional equals \(f_Y\), X and Y are dependent.
+      This is a constructed \(\text{Cov}=0\)-but-dependent table with the same parabola-like symmetry as the deck's
+      \(\text{Cov}=0 \nRightarrow\) independence trap (\(Y=X^2\)) — though here Y is random given X, not a deterministic square.</div>
+    </div>
+  </div>
+
+  <div class="card full">
+    <h2>Conditional distribution — \(f(Y\mid X=x)\) or \(f(X\mid Y=y)\)</h2>
+    <p class="note" style="margin-top:0">Click an <b>X-row header</b> (left) or a <b>Y-column header</b> (top) in the joint table above.
+      The picked row/column is divided by its gold marginal so it sums to 1 — that is the conditional distribution.
+      If every conditional matches the gold marginal, X and Y are independent.</p>
+    <div id="condbox"><p class="note">Pick a row or column header in the table above to see its conditional distribution.</p></div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> For the WITH-replacement preset, what is \(f(Y\mid X=1)\), and how does it compare to the
+      marginal \(f_Y\)?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(f(Y\mid X=1)=[\tfrac12,\tfrac13,\tfrac16]\), <b>identical</b> to the marginal \(f_Y=[\tfrac12,\tfrac13,\tfrac16]\)
+      (and identical for X=2 and X=3 too). When every conditional equals the marginal, knowing X tells you
+      nothing about Y — that is exactly stochastic independence.</div>
+    </div>
+  </div>
+
+  <div class="card full">
+    <h2>The \(\sqrt{n}\)-law — why averaging (and diversifying) reduces risk</h2>
+    <div class="howto">
+      <h4>What to notice</h4>
+      <p>Drag <b>n</b> and watch \(\sigma\) of the average,
+      <span class="gloss" tabindex="0" data-tip="\(\sigma_{\bar X}\) is the standard deviation of the sample mean \(\bar X\). For n independent draws each with \(\sigma\), it equals \(\sigma/\sqrt{n}\) — error shrinks with the square root of n.">\(\sigma_{\bar X}\)</span> \(= \sigma/\sqrt{n}\),
+      fall. The dashed line at n = 4 shows it: <b>\(4\times\) the data halves the error</b>, not quarters it.</p>
+    </div>
+    <label>Each variable's \(\sigma\) is fixed at <b>2.0</b>; we vary only n &nbsp; → n = <b id="nv">10</b></label>
+    <input type="range" id="n" min="1" max="100" value="10" oninput="drawN()">
+    <canvas id="nc" width="960" height="260"></canvas>
+    <p class="note">x-axis = n (sample size) · y-axis = \(\sigma\) of the average = \(\sigma/\sqrt{n}\). To halve your error you need \(4\times\) the data.
+      This drives sampling theory in Chapters 11–13.</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> With \(\sigma=2\), you are at n = 25 (\(\sigma/\sqrt{n}=0.4\)). How many observations do you need to
+      halve the error to 0.2?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">You need <b>\(4\times\) the data</b>: n = 100, giving \(\sigma/\sqrt{n}=2/\sqrt{100}=2/10=\) <b>0.2</b>.
+      Because error falls as \(1/\sqrt{n}\), every halving of error costs four times the sample size.</div>
+    </div>
+  </div>
+
+</div>
+<script>
+const fsblue="#003366";
+const xs=[1,2,3], ys=[1,2,3];
+let M=[[1/4,1/6,1/12],[1/6,1/9,1/18],[1/12,1/18,1/36]];
+let activePreset='with';
+let cond=null;          // {axis:'X'|'Y', idx:0..2} or null
+
+/* ---- normalisation: returns {P, sum, ok} ---- */
+function norm(){
+  let s=0;M.forEach(r=>r.forEach(v=>s+=v));
+  if(s<=0)return {P:M.map(r=>r.map(()=>0)), sum:0, ok:false};
+  return {P:M.map(r=>r.map(v=>v/s)), sum:s, ok:true};
+}
+
+/* ---- build the joint table from the NORMALISED P (audit fix: cells now match marginals) ---- */
+function build(){
+  const {P,sum,ok}=norm();
+  let h="<tr><th title='rows are X, columns are Y'>X \\ Y</th>";
+  ys.forEach((y,j)=>h+=`<th class="clk${cond&&cond.axis==='Y'&&cond.idx===j?' sel':''}" onclick="pickCond('Y',${j})" title="click for f(X | Y=${y})">${y}</th>`);
+  h+="<th class='marg'>f<sub>X</sub></th></tr>";
+  xs.forEach((x,i)=>{
+    h+=`<tr><th class="clk${cond&&cond.axis==='X'&&cond.idx===i?' sel':''}" onclick="pickCond('X',${i})" title="click for f(Y | X=${x})">${x}</th>`;
+    ys.forEach((y,j)=>{
+      const v = ok ? P[i][j] : 0;
+      h+=`<td><input class="cell" id="c${i}${j}" value="${v.toFixed(3)}" onchange="edit(${i},${j},this.value)"></td>`;
+    });
+    const rs = ok ? P[i].reduce((a,b)=>a+b,0) : 0;
+    h+=`<td class="marg">${rs.toFixed(3)}</td></tr>`;
+  });
+  h+="<tr><th class='marg'>f<sub>Y</sub></th>";
+  ys.forEach((y,j)=>{let cs=0;for(let i=0;i<3;i++)cs+=P[i][j];h+=`<td class="marg">${cs.toFixed(3)}</td>`;});
+  h+=`<td class='marg'>${ok?'1':'0'}</td></tr>`;
+  document.getElementById('jt').innerHTML=h;
+  document.getElementById('rawbadge').textContent=
+    ok ? `cells shown are normalised · raw entries summed to ${sum.toFixed(3)} before scaling`
+       : `all cells are 0 — type some probabilities to define a distribution`;
+}
+
+function edit(i,j,v){
+  // store the RAW edited number; norm() rescales the whole grid so cells stay consistent with marginals
+  M[i][j]=Math.max(0,parseFloat(v)||0);
+  activePreset=null;markPreset();calc();
+}
+
+function pickCond(axis,idx){
+  if(cond&&cond.axis===axis&&cond.idx===idx)cond=null; // toggle off
+  else cond={axis,idx};
+  calc();
+}
+
+function markPreset(){
+  ['bWith','bWithout','bCov0'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  const map={with:'bWith',without:'bWithout',cov0:'bCov0'};
+  if(activePreset&&map[activePreset])document.getElementById(map[activePreset]).classList.add('active');
+}
+
+function fmt(v){return (Math.abs(v)<5e-5?0:v).toFixed(3);}
+
+function calc(){
+  const {P,ok}=norm();
+  const story=document.getElementById('story');
+  const stories={
+    with:'Urn WITH replacement: the second ball is drawn from the full urn, so the draws are independent — every cell equals f<sub>X</sub>·f<sub>Y</sub> and Cov = 0.',
+    without:'Urn WITHOUT replacement: the first ball is gone, so the second draw depends on it. Note f(3,3)=0 — there is only one ball labelled "3". Cov = −1/9 (a high first ball leaves lower numbers for the second); rescaled, ρ = Cov/(σ_X·σ_Y) = −0.2, a mild negative link.',
+    cov0:'Cov = 0 but DEPENDENT: a constructed table with the same parabola-like symmetry as the deck\'s Y = X² trap (mass sits where extreme X meets extreme Y and central X meets central Y). The link is purely nonlinear, so Cov = 0 — yet the conditionals differ from the marginal, so X and Y are dependent. (Here Y is random given X, not a deterministic square as in the deck.)'
+  };
+  story.innerHTML = activePreset&&stories[activePreset] ? stories[activePreset] : 'Custom table (you edited a cell). Use the presets above to reload a named scenario.';
+
+  if(!ok){
+    // degenerate all-zero state: show neutral, do NOT claim independence
+    ['means','vars','exy','cov','rho','vsum'].forEach(id=>document.getElementById(id).textContent='—');
+    document.getElementById('cov').style.color='var(--muted)';
+    const vd=document.getElementById('verdict');
+    vd.className="verdict neutral";
+    vd.textContent="No distribution yet — every cell is 0. Type some probabilities.";
+    document.getElementById('condbox').innerHTML="<p class='note'>No distribution to condition on.</p>";
+    build();
+    return;
+  }
+
+  const fX=P.map(r=>r.reduce((a,b)=>a+b,0));
+  const fY=ys.map((y,j)=>P.reduce((s,r)=>s+r[j],0));
+  const EX=xs.reduce((s,x,i)=>s+x*fX[i],0), EY=ys.reduce((s,y,j)=>s+y*fY[j],0);
+  const VX=xs.reduce((s,x,i)=>s+(x-EX)**2*fX[i],0), VY=ys.reduce((s,y,j)=>s+(y-EY)**2*fY[j],0);
+  let EXY=0;for(let i=0;i<3;i++)for(let j=0;j<3;j++)EXY+=xs[i]*ys[j]*P[i][j];
+  const cov=EXY-EX*EY; const rho=(VX>0&&VY>0)?cov/Math.sqrt(VX*VY):0;
+  document.getElementById('means').textContent=`${EX.toFixed(3)} , ${EY.toFixed(3)}`;
+  document.getElementById('vars').textContent=`${VX.toFixed(3)} , ${VY.toFixed(3)}`;
+  document.getElementById('exy').textContent=EXY.toFixed(3);
+  document.getElementById('cov').style.color='var(--red)';
+  document.getElementById('cov').textContent=fmt(cov);
+  document.getElementById('rho').textContent=fmt(rho);
+  document.getElementById('vsum').textContent=`${(VX+VY+2*cov).toFixed(3)}  |  ${(VX+VY-2*cov).toFixed(3)}`;
+
+  // independence check
+  let indep=true;
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(Math.abs(P[i][j]-fX[i]*fY[j])>1e-6)indep=false;
+  const vd=document.getElementById('verdict');
+  vd.className="verdict "+(indep?"ind":"dep");
+  vd.textContent=indep?"INDEPENDENT: f(x,y)=f_X·f_Y everywhere":"DEPENDENT: some f(x,y) ≠ f_X·f_Y";
+
+  drawCond(P,fX,fY,indep);
+  build();
+}
+
+/* ---- conditional distribution panel ---- */
+function drawCond(P,fX,fY,indep){
+  const box=document.getElementById('condbox');
+  if(!cond){
+    box.innerHTML="<p class='note'>Pick a row or column header in the table above to see its conditional distribution.</p>";
+    return;
+  }
+  let label, vals, margLab, marg, headerVals=[1,2,3];
+  if(cond.axis==='X'){
+    // condition on X=xs[idx]: divide that row by fX -> distribution over Y
+    const i=cond.idx, denom=fX[i];
+    label=`f( Y | X = ${xs[i]} )`;
+    vals = denom>0 ? ys.map((y,j)=>P[i][j]/denom) : ys.map(()=>0);
+    margLab="f_Y (marginal)"; marg=fY;
+  } else {
+    // condition on Y=ys[idx]: divide that column by fY -> distribution over X
+    const j=cond.idx, denom=fY[j];
+    label=`f( X | Y = ${ys[j]} )`;
+    vals = denom>0 ? xs.map((x,i)=>P[i][j]/denom) : xs.map(()=>0);
+    margLab="f_X (marginal)"; marg=fX;
+  }
+  // compare conditional to marginal
+  let matchesMarg=true;
+  for(let k=0;k<3;k++)if(Math.abs(vals[k]-marg[k])>1e-6)matchesMarg=false;
+  const axisVar = cond.axis==='X' ? 'Y' : 'X';
+
+  let h=`<table class="condtab"><tr><th>${axisVar} value</th>`;
+  headerVals.forEach(v=>h+=`<th>${v}</th>`);
+  h+="<th>Σ</th></tr>";
+  h+=`<tr><th>${label}</th>`;
+  let sum=0;vals.forEach(v=>{sum+=v;h+=`<td class="condhi">${v.toFixed(3)}</td>`;});
+  h+=`<td>${sum.toFixed(3)}</td></tr>`;
+  h+=`<tr><th>${margLab}</th>`;
+  let ms=0;marg.forEach(v=>{ms+=v;h+=`<td>${v.toFixed(3)}</td>`;});
+  h+=`<td>${ms.toFixed(3)}</td></tr></table>`;
+  const verdict = matchesMarg
+    ? `<p class="note"><b style="color:var(--green)">Conditional = marginal.</b> Knowing ${cond.axis} tells you nothing about ${axisVar} here — consistent with independence.</p>`
+    : `<p class="note"><b style="color:var(--red)">Conditional ≠ marginal.</b> The distribution of ${axisVar} shifts once you fix ${cond.axis} — so X and Y are <b>dependent</b>.</p>`;
+  box.innerHTML = `<div style="text-align:center">${h}</div>${verdict}`
+    + `<p class="note">Computed as the picked ${cond.axis==='X'?'row':'column'} ÷ its gold marginal, so the conditional sums to 1.</p>`;
+}
+
+function preset(kind){
+  if(kind==='with')M=[[1/4,1/6,1/12],[1/6,1/9,1/18],[1/12,1/18,1/36]];
+  else if(kind==='without')M=[[1/5,1/5,1/10],[1/5,1/15,1/15],[1/10,1/15,0]];
+  else if(kind==='cov0')M=[[1/8,0,1/8],[0,1/2,0],[1/8,0,1/8]];  // Cov=0 but dependent (Y=X² shape)
+  activePreset=kind;cond=null;markPreset();calc();
+}
+
+/* ---- √n-law canvas with devicePixelRatio sharpening ---- */
+const DESIGN_W=960, DESIGN_H=260, YMAX=2.2;  // headroom above σ=2.0 so the n=1 marker sits inside the plot
+function drawN(){
+  const n=+document.getElementById('n').value;document.getElementById('nv').textContent=n;
+  const c=document.getElementById('nc'),x=c.getContext('2d');
+  const dpr=window.devicePixelRatio||1;
+  // backing store at design×dpr, but all drawing uses DESIGN_W/DESIGN_H (CSS px)
+  if(c.width!==DESIGN_W*dpr||c.height!==DESIGN_H*dpr){
+    c.width=DESIGN_W*dpr;c.height=DESIGN_H*dpr;
+  }
+  x.setTransform(dpr,0,0,dpr,0,0);
+  const W=DESIGN_W,H=DESIGN_H,pad=46;
+  x.clearRect(0,0,W,H);const sig=2.0;
+  const sx=v=>pad+v/100*(W-2*pad), sy=v=>H-pad-v/YMAX*(H-2*pad);
+
+  // axes
+  x.strokeStyle="#aab2bd";x.lineWidth=1;x.beginPath();
+  x.moveTo(pad,sy(0));x.lineTo(W-pad,sy(0));
+  x.moveTo(pad,sy(0));x.lineTo(pad,sy(YMAX));x.stroke();
+
+  // y gridlines + ticks
+  x.fillStyle="#5a6573";x.font="11px sans-serif";
+  x.textAlign="right";x.textBaseline="middle";
+  x.strokeStyle="#eef1f5";
+  for(let v=0;v<=2;v+=0.5){
+    if(v>0){x.beginPath();x.moveTo(pad,sy(v));x.lineTo(W-pad,sy(v));x.stroke();}
+    x.fillStyle="#5a6573";x.fillText(v.toFixed(1),pad-6,sy(v));
+  }
+  // x ticks
+  x.textAlign="center";x.textBaseline="alphabetic";
+  for(let v=0;v<=100;v+=20){x.fillText(v,sx(v),sy(0)+16);}
+
+  // axis titles
+  x.fillStyle="#1d2733";x.font="12px sans-serif";
+  x.textAlign="center";
+  x.fillText("n  (sample size)",W/2,H-8);
+  x.save();
+  x.translate(14,H/2);x.rotate(-Math.PI/2);
+  x.fillText("σ of the average  =  σ / √n",0,0);
+  x.restore();
+
+  // n=4 reference line: "4× data halves the error"
+  x.strokeStyle="#c8a23a";x.setLineDash([5,4]);x.lineWidth=1.2;x.beginPath();
+  x.moveTo(sx(4),sy(0));x.lineTo(sx(4),sy(YMAX));x.stroke();x.setLineDash([]);
+  x.fillStyle="#8a6d16";x.font="10px sans-serif";x.textAlign="left";
+  x.fillText("n=4 → σ/√n = 1.0 (half of n=1)",sx(4)+5,sy(YMAX)+12);
+
+  // the curve σ/√k
+  x.strokeStyle=fsblue;x.lineWidth=2.5;x.beginPath();
+  for(let k=1;k<=100;k++){const yy=sig/Math.sqrt(k);if(k===1)x.moveTo(sx(k),sy(yy));else x.lineTo(sx(k),sy(yy));}
+  x.stroke();x.lineWidth=1;
+
+  // current marker
+  const cur=sig/Math.sqrt(n);
+  x.fillStyle="#961e1e";x.beginPath();x.arc(sx(n),sy(cur),6,0,2*Math.PI);x.fill();
+  const lbl=`n=${n}: σ/√n = ${cur.toFixed(3)}`;
+  x.font="11px sans-serif";
+  const lblW=x.measureText(lbl).width;
+  if(sx(n)+10+lblW>W-pad){x.textAlign="right";x.fillStyle="#961e1e";x.fillText(lbl,sx(n)-10,sy(cur)-9);}
+  else{x.textAlign="left";x.fillStyle="#961e1e";x.fillText(lbl,sx(n)+10,sy(cur)-9);}
+  x.textAlign="left";
+}
+
+window.addEventListener('resize',drawN);
+markPreset();calc();drawN();
+</script>
+</body>
+</html>

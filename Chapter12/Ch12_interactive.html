@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch.12 — Interval Estimators</title>
+<link rel="stylesheet" href="../assets/shared.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/contrib/auto-render.min.js"></script>
+<style>
+  .wrap{max-width:1040px;margin:18px auto;padding:0 18px;display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .card.full{grid-column:1/3;}
+  h2{font-size:16px;color:var(--fsblue);margin:0 0 10px;}
+  h3{font-size:14px;color:var(--fsblue);margin:14px 0 6px;}
+  label{font-size:13px;color:var(--muted);display:block;margin:9px 0 2px;}
+  input[type=number]{width:96px;padding:6px;border:1px solid #cdd4dd;border-radius:6px;}
+  select{padding:6px;border:1px solid #cdd4dd;border-radius:6px;max-width:100%;}
+  .res{background:var(--grey);border-radius:10px;padding:14px;margin-top:12px;text-align:center;}
+  .res .ci{font-size:25px;font-weight:800;color:var(--green);}
+  .res .lab{font-size:12px;color:var(--muted)}
+  .res2{background:#fff;border:1px dashed #cdd4dd;border-radius:10px;padding:10px;margin-top:10px;text-align:center;}
+  .res2 .ci{font-size:18px;font-weight:700;color:var(--fsblue);}
+  .warn{background:#fdecea;border:1px solid var(--red);color:var(--red);border-radius:8px;padding:10px;margin-top:10px;font-size:13px;font-weight:600;text-align:center;display:none;}
+  .info{background:#eef6ff;border:1px solid #b9d4f1;color:var(--fsblue);border-radius:8px;padding:9px;margin-top:10px;font-size:12.5px;text-align:center;display:none;}
+  canvas{width:100%;height:auto;border:1px solid #e3e7ec;border-radius:8px;background:#fff;display:block;}
+  .note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:8px}
+  .tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;}
+  .tz{background:#e6f0fb;color:var(--fsblue)} .tt{background:#fff3e0;color:#9a6b00}
+  .formula{background:#f7f9fc;border:1px solid #e3e7ec;border-radius:8px;padding:10px 12px;margin-top:10px;font-size:14px;line-height:1.7;text-align:center;}
+  .formula .sub{color:var(--muted);font-size:12px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px;}
+  .tabs button{font-size:13px;padding:6px 12px;}
+  .tabs button.on{background:var(--fsblue);color:#fff;}
+  .hidden{display:none;}
+  .kv{font-size:12.5px;color:var(--ink);line-height:1.7;margin-top:8px;text-align:left;}
+  .kv b{color:var(--fsblue);}
+  @media(max-width:760px){
+    .wrap{grid-template-columns:1fr;}
+    .card.full{grid-column:auto;}
+    .row2{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body data-chapter="12" data-part="III">
+<script src="../assets/site.js"></script>
+<header>
+  <h1>Chapter 12 · Interval Estimators</h1>
+  <p>From one number (a point estimate) to a number <i>with a reliability attached</i> — confidence intervals for \(\mu\) and \(\sigma^2\), the \(\chi^2\) and Student-t distributions, and a direct-probability calculator.</p>
+</header>
+
+<div class="wrap">
+
+  <!-- ============ TOP GUIDANCE ============ -->
+  <div class="howto card full">
+    <h4>What to try</h4>
+    <p>This page mirrors the whole chapter. Use the <b>tabs</b> below to move between the five tools: <b>D(z)</b> direct probability · the <b>CI for \(\mu\)</b> builder · what "confidence" means · the <b>\(\chi^2\) &amp; t distribution shapes</b> · and the <b>CI for \(\sigma^2\)</b>. Open <b>Tab ② (CI for \(\mu\))</b>, click <i>Alumni example</i>, then push the confidence level to 0.99 and predict (before clicking) whether the interval gets wider or narrower.</p>
+  </div>
+
+  <!-- ============ TAB BAR ============ -->
+  <div class="card full" style="padding-top:12px;padding-bottom:12px">
+    <div class="tabs" id="tabs">
+      <button data-tab="dz" class="on">① D(z) probability</button>
+      <button data-tab="mu">② CI for \(\mu\) (builder)</button>
+      <button data-tab="cov">③ What "confidence" means</button>
+      <button data-tab="dist">④ \(\chi^2\) &amp; t shapes</button>
+      <button data-tab="sig">⑤ CI for \(\sigma^2\)</button>
+    </div>
+    <p class="note" style="margin-top:2px">Every number below is taken from / checked against the course deck (Schira ch.14). Hover the <span class="gloss" tabindex="0" data-tip="dotted-underlined symbols carry a plain-English definition on hover or keyboard focus">dotted symbols</span> for plain-English meanings.</p>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TAB ①  D(z) = 2Φ(z) − 1   direct symmetric-probability calculator      -->
+  <!-- ===================================================================== -->
+  <div class="tab-pane" data-pane="dz">
+    <div class="card">
+      <h2>① Direct probability: \(D(z) = 2\Phi(z) - 1\)</h2>
+      <p class="note">The chance that a standard-normal Z lands in a <b>symmetric</b> band \(-z \lt Z \le z\). Two modes: give the band and read the probability (Audimax Q1), or give the probability and read the band width z (Q2).</p>
+
+      <h3>Mode A — given z, find the probability</h3>
+      <label>half-width <span class="gloss" tabindex="0" data-tip="z is how many standard errors out from the centre you go on each side — the band is the centre \(\pm z\cdot\sigma\).">z</span> <input type="number" id="dz_z" value="1" step="0.05"></label>
+      <div class="res2"><div class="lab"><span class="gloss" tabindex="0" data-tip="\(D(z) = P(-z \lt Z \le z)\) = the area of the standard-normal curve between \(-z\) and \(+z\).">D(z)</span> = \(P(-z \lt Z \le z)\)</div><div class="ci" id="dz_out">—</div><div class="lab" id="dz_det"></div></div>
+
+      <h3>Mode B — given probability, find z</h3>
+      <label>target probability <span class="gloss" tabindex="0" data-tip="The confidence / coverage you want the symmetric band to capture, e.g. 0.90.">D</span> <input type="number" id="dz_p" value="0.95" step="0.01" min="0.01" max="0.999"></label>
+      <div class="res2"><div class="lab">need z so that \(2\Phi(z) - 1 = D\), i.e. <span class="gloss" tabindex="0" data-tip="\(\Phi(z)\) is the standard-normal CDF: the area to the LEFT of z. Solving \(\Phi(z)=(1+D)/2\) gives the half-width.">\(\Phi(z)\)</span> = \((1+D)/2\)</div><div class="ci" id="dz_z2">—</div><div class="lab" id="dz_det2"></div></div>
+
+      <div class="warn" id="dz_warn"></div>
+    </div>
+
+    <div class="card">
+      <h2>Audimax — worked example (deck p.340–342)</h2>
+      <p class="note">N=800 students, height <span class="gloss" tabindex="0" data-tip="\(\mu\) — the true population mean (here mean height in cm).">\(\mu\)</span>=183 cm, <span class="gloss" tabindex="0" data-tip="\(\sigma\) — the true population standard deviation (spread of individual heights).">\(\sigma\)</span>=10 cm; we draw n=25. The standard error of the mean is <span class="gloss" tabindex="0" data-tip="\(\sigma_{\bar{X}} = \sigma/\sqrt{n}\) — how much the SAMPLE MEAN wobbles from sample to sample. Shrinks with \(\sqrt{n}\).">\(\sigma_{\bar{X}}\)</span> \(= \sigma/\sqrt{n} = 10/\sqrt{25} =\) <b>2 cm</b>.</p>
+      <div class="formula">
+        <b>Q1</b> \(P(182 \lt \bar{X} \le 184) = D(\tfrac12) = 2\Phi(0.5)-1 =\) <b>0.3830</b><br>
+        <span class="sub">the band \(183\pm1\) is \(\pm\tfrac12\) a standard error wide</span>
+      </div>
+      <div class="formula" style="margin-top:8px">
+        <b>Q2</b> want \(D(z)=0.9 \Rightarrow \Phi(z)=0.95 \Rightarrow z=1.645\)<br>
+        \(183 \pm 1.645\cdot2 =\) <b>[179.71, 186.29]</b>
+      </div>
+      <button onclick="loadAudimax()" style="margin-top:10px">Load Audimax into the calculator</button>
+
+      <div class="selfcheck">
+        <p><b>Self-check.</b> Without computing, is D(2) bigger or smaller than D(1)? And roughly what well-known value is D(2) close to?</p>
+        <button class="reveal" data-reveal>Show answer</button>
+        <div class="answer">Bigger — a wider band captures more area, so D is increasing in z. \(D(2)=2\Phi(2)-1 =\) <b>0.9545</b>, the famous "\(\approx95\%\) within \(2\sigma\)" rule. (\(D(1)=0.6827\), the "\(\approx68\%\) within \(1\sigma\)" rule.)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TAB ②  CI for μ builder                                                -->
+  <!-- ===================================================================== -->
+  <div class="tab-pane hidden" data-pane="mu">
+    <div class="card">
+      <h2>② Build a confidence interval for \(\mu\)</h2>
+      <label>Sample mean <span class="gloss" tabindex="0" data-tip="\(\bar{x}\) — the average of YOUR one observed sample.">\(\bar{x}\)</span> <input type="number" id="xbar" value="42720"></label>
+      <label>Sample size <span class="gloss" tabindex="0" data-tip="n — how many observations are in your sample. The \(\sqrt{n}\)-law shrinks the standard error.">n</span> \((\ge 2)\) <input type="number" id="n" value="25" min="2"></label>
+      <label>Sample std dev s &nbsp;
+        <select id="sform">
+          <option value="div_n" selected>my s is the ÷n form: s²=(1/n)Σ(x−x̄)²</option>
+          <option value="div_n1">my s is the ÷(n−1) form (Excel STDEV.S, TI s_x)</option>
+        </select>
+        <input type="number" id="s" value="6256" style="margin-top:6px">
+      </label>
+      <p class="note" style="margin-top:2px"><span class="gloss" tabindex="0" data-tip="The deck's 'empirical' sd divides the sum of squared deviations by n (it is the biased estimator). Most calculators/textbooks divide by \(n-1\). Tell the tool which one you typed so it applies the right correction.">Which s?</span> The deck uses the \(\div n\) ("empirical") form and corrects it to \(\hat{\sigma}\) with the \(n/(n-1)\) factor. If your number comes from Excel/most textbooks it is the \(\div(n-1)\) form — pick that and the tool will not double-correct.</p>
+      <div class="row2">
+        <div><label><span class="gloss" tabindex="0" data-tip="If you actually KNOW the population \(\sigma\) (rare), the tool uses the z-distribution and your s box is treated as that known \(\sigma\).">\(\sigma\) known?</span>
+          <select id="known" onchange="calc()">
+            <option value="no" selected>No → estimate (t if small n)</option>
+            <option value="yes">Yes → use z</option></select></label></div>
+        <div><label><span class="gloss" tabindex="0" data-tip="Is the underlying population (roughly) normal? The exact small-sample t-interval REQUIRES this.">Population normal?</span>
+          <select id="normal" onchange="calc()">
+            <option value="yes" selected>Yes</option><option value="no">No (needs large n)</option></select></label></div>
+      </div>
+      <label><span class="gloss" tabindex="0" data-tip="\(1-\alpha\), the confidence level: the long-run fraction of such intervals that capture \(\mu\).">Confidence level</span>
+        <select id="conf" onchange="calc()">
+          <option>0.90</option><option selected>0.95</option><option>0.99</option></select></label>
+      <div style="margin-top:10px">
+        <button onclick="calc()">Compute CI</button>
+        <button onclick="loadAlumni()">Alumni example</button>
+        <button onclick="loadRent()">Rent example</button>
+      </div>
+
+      <div class="res">
+        <div class="lab">Method: <span id="method" class="tag"></span></div>
+        <div class="lab" style="margin-top:6px">CI for the MEAN \(\mu\) at <span id="cl"></span></div>
+        <div class="ci" id="ci">—</div>
+        <div class="kv" id="detail"></div>
+      </div>
+      <div class="warn" id="warn"></div>
+      <div class="info" id="zinfo"></div>
+
+      <div class="res2">
+        <div class="lab">For contrast — spread of <b>individual</b> values X (middle <span id="indpct">95</span>%)</div>
+        <div class="ci" id="indci">—</div>
+        <div class="lab">uses <span class="gloss" tabindex="0" data-tip="\(\hat{\sigma} = \sqrt{n/(n-1)}\cdot s\) — the estimated population SD (spread of individual values), NOT divided by \(\sqrt{n}\).">\(\hat{\sigma}\)</span> directly (no \(\div\sqrt{n}\))</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>How the number is built</h2>
+      <div class="formula" id="formula">
+        \(\text{CI}(\mu) = \bar{x} \pm \text{crit} \cdot\) <span class="gloss" tabindex="0" data-tip="\(\hat{\sigma}_{\bar{X}} = \hat{\sigma}/\sqrt{n}\) — the standard error of the MEAN. This is the narrow one used for the CI.">\(\hat{\sigma}_{\bar{X}}\)</span><br>
+        <span class="sub">crit = z or t depending on the situation</span>
+      </div>
+      <div class="kv" id="steps"></div>
+
+      <div class="howto">
+        <h4>The classic exam trap</h4>
+        <p>Two different questions, two different spreads. The <b>spread of individual values X</b> uses <span class="gloss" tabindex="0" data-tip="\(\hat{\sigma} \approx\) population SD: how far one individual typically sits from \(\mu\).">\(\hat{\sigma}\)</span> (wide). The <b>CI for the mean \(\mu\)</b> uses <span class="gloss" tabindex="0" data-tip="\(\hat{\sigma}_{\bar{X}} = \hat{\sigma}/\sqrt{n}\): how far the sample MEAN sits from \(\mu\) — narrower by a factor \(\sqrt{n}\).">\(\hat{\sigma}_{\bar{X}} = \hat{\sigma}/\sqrt{n}\)</span> (narrow, by \(\sqrt{n}\)). Mixing them is the single most testable mistake in this chapter.</p>
+      </div>
+
+      <div class="selfcheck">
+        <p><b>Self-check.</b> On the alumni data (n=25), before clicking 0.99 instead of 0.95: will the CI for \(\mu\) get wider or narrower, and why? Then: roughly how many times <i>wider</i> is the individual-value interval than the mean interval?</p>
+        <button class="reveal" data-reveal>Show answer</button>
+        <div class="answer"><b>Wider.</b> Higher confidence needs a bigger critical value (\(t_{24}\) goes \(2.064 \to 2.797\)), so the margin grows: \(\pm2636 \to \pm3572\), giving [39148, 46292] vs [40084, 45356]. The individual-value spread is wider by the factor <b>\(\sqrt{n} = \sqrt{25} = 5\)</b>: it uses \(\hat{\sigma}\) while the mean uses \(\hat{\sigma}/\sqrt{n}\). (The displayed bands differ by a touch less than \(5\times\) because the mean CI uses the t value 2.064 while the individual band correctly uses \(z = 1.960\).)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TAB ③  Coverage simulation                                             -->
+  <!-- ===================================================================== -->
+  <div class="tab-pane hidden" data-pane="cov">
+    <div class="card">
+      <h2>③ What does "confidence" mean?</h2>
+      <canvas id="cov" width="520" height="360"></canvas>
+      <button onclick="resim()">Re-simulate 40 samples</button>
+      <p class="note">Each horizontal line is a 95%-type CI built from a <b>fresh</b> sample of the SAME population (true \(\mu=50\), dashed). Green ones cover \(\mu\), red ones miss. <b>Your one interval on the left tab is like ONE of these lines</b> — you never know if yours is a green hit or a red miss; you only know about (confidence)\(\times100\%\) of such intervals are green. The interval is random; \(\mu\) is fixed.</p>
+    </div>
+    <div class="card">
+      <h2>Reading the picture</h2>
+      <div class="howto">
+        <h4>What to notice</h4>
+        <p>Change the confidence level on tab ② to 0.90 or 0.99 and the picture here redraws automatically. At <b>0.99</b> the lines are visibly <i>longer</i> (wider intervals) and almost all turn green; at <b>0.90</b> they are shorter and you see more red misses. Higher confidence buys coverage by widening the interval.</p>
+      </div>
+      <div class="selfcheck">
+        <p><b>Self-check.</b> If you raise the confidence level from 0.90 to 0.99, do the green lines get longer or shorter — and does the fraction of green lines go up or down?</p>
+        <button class="reveal" data-reveal>Show answer</button>
+        <div class="answer">Both go up: the intervals get <b>longer</b> (bigger critical value) and a <b>larger fraction</b> cover \(\mu\). The price of being more confident is a less precise (wider) interval.</div>
+      </div>
+      <p class="note">Simulated population for this picture: \(\mu=50\), \(\sigma=10\), n=25 (so \(\sigma_{\bar{X}}=2\)). It is a separate illustrative population — not your sample on tab ②.</p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TAB ④  chi-square & t shapes                                           -->
+  <!-- ===================================================================== -->
+  <div class="tab-pane hidden" data-pane="dist">
+    <div class="card">
+      <h2>④a The \(\chi^2\) distribution</h2>
+      <canvas id="chi" width="520" height="300"></canvas>
+      <label>degrees of freedom <span class="gloss" tabindex="0" data-tip="df — for \(\chi^2\) built from k independent squared standard normals, df = k. Here it controls the shape and how far right the bump sits.">df</span>: <span id="chidf_v">5</span>
+        <input type="range" id="chidf" min="1" max="20" value="5" step="1" style="width:100%"></label>
+      <p class="note"><span class="gloss" tabindex="0" data-tip="\(\chi^2_n = Z_1^2+\dots+Z_n^2\): sum of n independent squared standard normals. Lives on \((0,\infty)\), right-skewed.">\(\chi^2_n\)</span> \(= Z_1^2+\dots+Z_n^2\). Always positive, right-skewed; the skew fades as df grows. Properties: <b>\(E(\chi^2_n) = n\)</b>, <b>\(V(\chi^2_n) = 2n\)</b>.</p>
+      <div class="selfcheck">
+        <p><b>Self-check.</b> What are the mean and variance of a \(\chi^2\) with df = 8?</p>
+        <button class="reveal" data-reveal>Show answer</button>
+        <div class="answer">\(E = n =\) <b>8</b>; \(V = 2n =\) <b>16</b>. (The bump of the density sits a little below the mean because of the right skew.)</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>④b Student-t vs the standard normal</h2>
+      <canvas id="tdist" width="520" height="300"></canvas>
+      <label>degrees of freedom <span class="gloss" tabindex="0" data-tip="\(df = n-1\) in the t-interval. Small df \(\to\) heavy tails; large df \(\to\) indistinguishable from the normal.">df</span>: <span id="tdf_v">3</span>
+        <input type="range" id="tdf" min="1" max="40" value="3" step="1" style="width:100%"></label>
+      <p class="note"><span class="gloss" tabindex="0" data-tip="\(T_n = Z / \sqrt{\chi^2_n/n}\): bell-shaped, centred at 0, but heavier tails than the normal.">\(T_n\)</span> is bell-shaped but <b>heavier-tailed</b> than \(N(0,1)\) (grey). Drag df up and the t-curve (violet) merges into the normal — that is why large samples can use z. Properties: <b>\(E(T_n) = 0\)</b>, <b>\(V(T_n) = n/(n-2)\)</b> for \(n\gt2\).</p>
+      <div class="selfcheck">
+        <p><b>Self-check.</b> Why is the t critical value for 95% always <i>larger</i> than the z value 1.96 — and what happens as df \(\to \infty\)?</p>
+        <button class="reveal" data-reveal>Show answer</button>
+        <div class="answer">Heavier tails mean you must reach <b>further out</b> to enclose the same 95% area, so \(t\gt z\) (e.g. \(t_{24;0.975} = 2.064 \gt 1.96\)). As \(df\to\infty\) the variance \(n/(n-2)\to1\), the tails thin out, and \(t \to N(0,1)\), so the t value falls toward 1.96.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TAB ⑤  CI for sigma^2                                                  -->
+  <!-- ===================================================================== -->
+  <div class="tab-pane hidden" data-pane="sig">
+    <div class="card">
+      <h2>⑤ Confidence interval for the variance \(\sigma^2\)</h2>
+      <p class="note">Needs a <b>normal</b> population. Because <span class="gloss" tabindex="0" data-tip="\(nS^2/\sigma^2\) is \(\chi^2\)-distributed with \(n-1\) df when the population is normal (Theorem 12).">\(nS^2/\sigma^2\)</span> is \(\chi^2_{n-1}\), the interval is built from two \(\chi^2\) quantiles and is <b>asymmetric</b> (the \(\chi^2\) curve is skewed).</p>
+      <label>Sample size <span class="gloss" tabindex="0" data-tip="n — sample size; \(df = n-1\) sets the \(\chi^2\) quantiles.">n</span> \((\ge 2)\) <input type="number" id="sn" value="30" min="2"></label>
+      <label>Sample variance <span class="gloss" tabindex="0" data-tip="\(s^2 = (1/n)\sum(x-\bar{x})^2\) — the empirical (\(\div n\)) sample variance from the deck.">\(s^2\)</span> (\(\div n\) form) <input type="number" id="ss2" value="225"></label>
+      <label><span class="gloss" tabindex="0" data-tip="\(1-\alpha\), the confidence level. \(\alpha\) is split \(\alpha/2\) into each \(\chi^2\) tail.">Confidence level</span>
+        <select id="sconf"><option>0.90</option><option selected>0.95</option><option>0.99</option></select></label>
+      <div style="margin-top:10px">
+        <button onclick="calcSig()">Compute CI for \(\sigma^2\)</button>
+        <button onclick="loadVarEx()">Deck example</button>
+      </div>
+      <div class="res">
+        <div class="lab">point estimate <span class="gloss" tabindex="0" data-tip="\(\hat{\sigma}^2 = n/(n-1)\cdot s^2\) — the unbiased point estimator of the population variance.">\(\hat{\sigma}^2\)</span> = <span id="sig_pt">—</span></div>
+        <div class="lab" style="margin-top:6px">CI for the VARIANCE \(\sigma^2\) at <span id="scl"></span></div>
+        <div class="ci" id="sig_ci">—</div>
+        <div class="kv" id="sig_det"></div>
+      </div>
+      <div class="warn" id="sig_warn"></div>
+    </div>
+    <div class="card">
+      <h2>How it is built</h2>
+      <div class="formula">
+        \(\text{CI}(\sigma^2, 1-\alpha) = \left[\, \dfrac{n\cdot s^2}{\chi^2_{\text{upper}}}\,,\ \dfrac{n\cdot s^2}{\chi^2_{\text{lower}}} \,\right]\)<br>
+        <span class="sub">\(\chi^2_{\text{lower}} = \chi^2_{n-1;\,\alpha/2}\) &nbsp; \(\chi^2_{\text{upper}} = \chi^2_{n-1;\,1-\alpha/2}\)</span>
+      </div>
+      <div class="howto">
+        <h4>Why it is lopsided</h4>
+        <p>The bigger \(\chi^2\) quantile (upper) sits in the <i>lower</i> bound's denominator and vice-versa, so the interval is <b>not symmetric</b> about \(\hat{\sigma}^2\). With the deck's n=30, \(s^2=225\), 95%: \(\chi^2_{29;0.025}=16.047\) and \(\chi^2_{29;0.975}=45.722\) give <b>[147.6, 420.6]</b> — far more room above the estimate than below.</p>
+      </div>
+      <div class="selfcheck">
+        <p><b>Self-check.</b> In the \(\sigma^2\) interval, which \(\chi^2\) quantile (the bigger or the smaller) produces the <i>lower</i> bound — and why is the interval not symmetric?</p>
+        <button class="reveal" data-reveal>Show answer</button>
+        <div class="answer">The <b>bigger</b> quantile (\(\chi^2_{\text{upper}}=45.722\)) goes in the denominator of the lower bound (\(30\cdot225/45.722=147.6\)). Dividing the same numerator by two very different \(\chi^2\) values — and the \(\chi^2\) curve being right-skewed — makes the interval asymmetric around \(\hat{\sigma}^2=232.76\).</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ===================== palette & math ===================== */
+const fsblue="#003366",violet="#6d28d9",red="#961e1e",green="#14552d",grey="#94a3b8";
+/* ---- normal cdf / inverse cdf ---- */
+function erf(x){const t=1/(1+0.3275911*Math.abs(x));const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return x>=0?y:-y;}
+function Phi(z){return 0.5*(1+erf(z/Math.SQRT2));}
+function phi(z){return Math.exp(-z*z/2)/Math.sqrt(2*Math.PI);}
+function zppf(p){let lo=-8,hi=8;for(let i=0;i<120;i++){const m=(lo+hi)/2;if(Phi(m)<p)lo=m;else hi=m;}return (lo+hi)/2;}
+/* ---- log-gamma (Lanczos) ---- */
+function gammaln(x){
+  const c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,
+    -176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(x<0.5) return Math.log(Math.PI/Math.sin(Math.PI*x))-gammaln(1-x);
+  x-=1;let a=c[0];const t=x+7.5;
+  for(let i=1;i<9;i++)a+=c[i]/(x+i);
+  return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a);
+}
+/* ---- regularized lower incomplete gamma P(s,x) ---- */
+function lowerReg(s,x){
+  if(x<=0) return 0;
+  if(x<s+1){
+    let ap=s,sum=1/s,term=sum;
+    for(let i=0;i<400;i++){ap+=1;term*=x/ap;sum+=term;if(Math.abs(term)<Math.abs(sum)*1e-15)break;}
+    return sum*Math.exp(-x+s*Math.log(x)-gammaln(s));
+  } else {
+    const tiny=1e-300;let b=x+1-s,c=1/tiny,d=1/b,h=d;
+    for(let i=1;i<400;i++){
+      const an=-i*(i-s);b+=2;d=an*d+b;if(Math.abs(d)<tiny)d=tiny;c=b+an/c;if(Math.abs(c)<tiny)c=tiny;
+      d=1/d;const de=d*c;h*=de;if(Math.abs(de-1)<1e-15)break;
+    }
+    const Q=Math.exp(-x+s*Math.log(x)-gammaln(s))*h;return 1-Q;
+  }
+}
+/* ---- chi-square pdf / cdf / inverse (matches deck table to ~5e-4) ---- */
+function chi2pdf(x,df){if(x<=0)return 0;const s=df/2;return Math.exp((s-1)*Math.log(x)-x/2-s*Math.LN2-gammaln(s));}
+function chi2cdf(x,df){return lowerReg(df/2,x/2);}
+function chi2ppf(p,df){
+  const s=df/2;const z=zppf(p);
+  let x=df*Math.pow(1-2/(9*df)+z*Math.sqrt(2/(9*df)),3);
+  if(!(x>0))x=1e-3;
+  for(let i=0;i<80;i++){
+    const F=lowerReg(s,x/2),f=chi2pdf(x,df);
+    if(!(f>0))break;
+    let xn=x-(F-p)/f;if(!(xn>0))xn=x/2;
+    if(Math.abs(xn-x)<1e-9){x=xn;break;}x=xn;
+  }
+  return x;
+}
+/* ---- incomplete beta -> Student-t cdf / pdf / inverse (matches deck) ---- */
+function betacf(a,b,x){
+  const tiny=1e-300,qab=a+b,qap=a+1,qam=a-1;
+  let c=1,d=1-qab*x/qap;if(Math.abs(d)<tiny)d=tiny;d=1/d;let h=d;
+  for(let m=1;m<400;m++){
+    const m2=2*m;
+    let aa=m*(b-m)*x/((qam+m2)*(a+m2));
+    d=1+aa*d;if(Math.abs(d)<tiny)d=tiny;c=1+aa/c;if(Math.abs(c)<tiny)c=tiny;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));
+    d=1+aa*d;if(Math.abs(d)<tiny)d=tiny;c=1+aa/c;if(Math.abs(c)<tiny)c=tiny;d=1/d;const de=d*c;h*=de;
+    if(Math.abs(de-1)<1e-15)break;
+  }
+  return h;
+}
+function betai(a,b,x){
+  if(x<=0)return 0;if(x>=1)return 1;
+  const bt=Math.exp(gammaln(a+b)-gammaln(a)-gammaln(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)? bt*betacf(a,b,x)/a : 1-bt*betacf(b,a,1-x)/b;
+}
+function tcdf(t,df){const x=df/(df+t*t);const p=0.5*betai(df/2,0.5,x);return t>0?1-p:p;}
+function tpdf(t,df){return Math.exp(gammaln((df+1)/2)-gammaln(df/2))/Math.sqrt(df*Math.PI)*Math.pow(1+t*t/df,-(df+1)/2);}
+function tppf(p,df){
+  let x=zppf(p);
+  for(let i=0;i<80;i++){
+    const F=tcdf(x,df),f=tpdf(x,df);if(!(f>0))break;
+    const xn=x-(F-p)/f;if(Math.abs(xn-x)<1e-9){x=xn;break;}x=xn;
+  }
+  return x;
+}
+
+/* ===================== DPR-crisp canvas helper ===================== */
+/* Stores each canvas's design (CSS-pixel) size and sets the backing store
+   to design×dpr, scaling the context so all draw code stays in CSS pixels. */
+function prep(canvas){
+  const dpr=window.devicePixelRatio||1;
+  let W=canvas._dw, H=canvas._dh;
+  if(W===undefined){                       // first call: capture design size
+    W=canvas.width; H=canvas.height;
+    canvas._dw=W; canvas._dh=H;
+    canvas.style.maxWidth=W+'px';          // never upscale past design width
+  }
+  canvas.width=Math.round(W*dpr);
+  canvas.height=Math.round(H*dpr);
+  const ctx=canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);       // one scale; all drawing in CSS px
+  return {ctx,W,H};
+}
+
+/* ===================== ① D(z) calculator ===================== */
+function calcDz(){
+  const z=+document.getElementById('dz_z').value;
+  const warn=document.getElementById('dz_warn');warn.style.display='none';
+  if(!isFinite(z)){document.getElementById('dz_out').textContent='—';}
+  else{
+    const d=2*Phi(Math.abs(z))-1;
+    document.getElementById('dz_out').textContent=d.toFixed(4);
+    document.getElementById('dz_det').innerHTML=`band −${Math.abs(z)} &lt; Z ≤ ${Math.abs(z)} captures ${(d*100).toFixed(2)}% of the curve · Φ(${Math.abs(z)})=${Phi(Math.abs(z)).toFixed(4)}`;
+  }
+  const p=+document.getElementById('dz_p').value;
+  if(!(p>0&&p<1)){
+    document.getElementById('dz_z2').textContent='—';
+    document.getElementById('dz_det2').textContent='';
+    warn.textContent='Enter a target probability strictly between 0 and 1.';warn.style.display='block';
+  } else {
+    const zz=zppf((1+p)/2);
+    document.getElementById('dz_z2').textContent='z = '+zz.toFixed(4);
+    document.getElementById('dz_det2').innerHTML=`Φ(z)=(1+${p})/2=${((1+p)/2).toFixed(4)} → z=${zz.toFixed(4)} (e.g. 0.90→1.645, 0.95→1.960, 0.99→2.576)`;
+  }
+}
+function loadAudimax(){
+  document.getElementById('dz_z').value=0.5;
+  document.getElementById('dz_p').value=0.9;
+  calcDz();
+}
+document.getElementById('dz_z').addEventListener('input',calcDz);
+document.getElementById('dz_p').addEventListener('input',calcDz);
+
+/* ===================== ② CI for μ ===================== */
+function readS(){
+  // return the ÷n-form s the deck math expects, from whichever form the user typed
+  const s=+document.getElementById('s').value;
+  const n=+document.getElementById('n').value;
+  const form=document.getElementById('sform').value;
+  if(form==='div_n1'){ // convert ÷(n-1) input back to ÷n form: s_n = s_{n-1}*sqrt((n-1)/n)
+    return s*Math.sqrt((n-1)/n);
+  }
+  return s;
+}
+function calc(){
+  const xbar=+document.getElementById('xbar').value,
+        n=+document.getElementById('n').value;
+  const known=document.getElementById('known').value, normal=document.getElementById('normal').value;
+  const conf=+document.getElementById('conf').value, alpha=1-conf;
+  const warnEl=document.getElementById('warn'), zinfo=document.getElementById('zinfo');
+  warnEl.style.display='none'; zinfo.style.display='none';
+  document.getElementById('cl').textContent=conf;
+  // ---- input guards ----
+  if(!isFinite(xbar)||!(n>=2)||!Number.isFinite(n)){
+    document.getElementById('method').textContent='—';document.getElementById('method').className='tag';
+    document.getElementById('ci').textContent='—';
+    document.getElementById('detail').innerHTML='';document.getElementById('steps').innerHTML='';
+    document.getElementById('indci').textContent='—';
+    warnEl.textContent='Enter a finite x̄ and a sample size n ≥ 2.';warnEl.style.display='block';
+    return;
+  }
+  const sN=readS();                              // ÷n-form s
+  if(!(sN>=0)||!isFinite(sN)){
+    warnEl.textContent='Enter a sample std dev s ≥ 0.';warnEl.style.display='block';
+    document.getElementById('ci').textContent='—';return;
+  }
+  const sigHat=Math.sqrt(n/(n-1))*sN;            // σ̂  (estimated population SD)
+  const df=n-1, small=n<30;
+  let crit,method,se,critName;
+  // CLT / normality guard — applies even when σ is "known", because a known σ
+  // does NOT fix a non-normal small sample (X̄ still isn't normal).
+  if(normal==='no' && small){
+    warnEl.innerHTML='CLT not satisfied: a non-normal population with n&lt;30 makes neither a z- nor a t-interval valid'+(known==='yes'?' — a known σ removes the z-vs-t issue but NOT the normality requirement.':'. Collect n≥30 or confirm normality.');
+    warnEl.style.display='block';
+    document.getElementById('method').textContent='— (CLT not satisfied)';document.getElementById('method').className='tag';
+    document.getElementById('ci').textContent='unreliable';
+    document.getElementById('detail').innerHTML='';document.getElementById('steps').innerHTML='';
+    document.getElementById('indci').textContent='—';
+    return;
+  }
+  if(known==='yes'){
+    // treat the entered s as the known population σ (raw value, no n/(n−1) correction), build z-interval
+    const sigKnown=+document.getElementById('s').value;
+    se=sigKnown/Math.sqrt(n);
+    crit=zppf(1-alpha/2); method='z (σ known)'; critName='z';
+    document.getElementById('method').className='tag tz';
+    zinfo.textContent='σ known: the value in the s box is used as the true population σ (no n/(n−1) correction).';
+    zinfo.style.display='block';
+  } else if(small && normal==='yes'){
+    se=sigHat/Math.sqrt(n); crit=tppf(1-alpha/2,df); method=`t with ${df} df`; critName='t';
+    document.getElementById('method').className='tag tt';
+  } else {
+    se=sigHat/Math.sqrt(n); crit=zppf(1-alpha/2); method='z (large n, σ est.)'; critName='z';
+    document.getElementById('method').className='tag tz';
+  }
+  const margin=crit*se, lo=xbar-margin, hi=xbar+margin;
+  document.getElementById('method').textContent=method;
+  document.getElementById('ci').textContent=`[ ${lo.toFixed(2)} , ${hi.toFixed(2)} ]`;
+  document.getElementById('detail').innerHTML=
+    `${known==='yes'?'known population SD σ':'estimated population SD σ̂'} = ${(known==='yes'?(+document.getElementById('s').value):sigHat).toFixed(2)}<br>`+
+    `standard error of the mean ${known==='yes'?'σ':'σ̂'}<sub>X̄</sub> = ${se.toFixed(3)}<br>`+
+    `${critName} critical value = ${crit.toFixed(3)} → margin of error ±${margin.toFixed(2)}`;
+  const sigShown=(known==='yes'?(+document.getElementById('s').value):sigHat);
+  const step1=(known==='yes')
+    ? `<b>1.</b> σ is given (known): σ = <b>${sigShown.toFixed(2)}</b> — no n/(n−1) correction needed`
+    : `<b>1.</b> σ̂ = √(n/(n−1))·s = √(${n}/${df})·${sN.toFixed(2)} = <b>${sigHat.toFixed(2)}</b>`;
+  document.getElementById('steps').innerHTML=
+    step1+`<br>`+
+    `<b>2.</b> ${known==='yes'?'σ':'σ̂'}<sub>X̄</sub> = ${known==='yes'?'σ':'σ̂'}/√n = ${sigShown.toFixed(2)}/√${n} = <b>${se.toFixed(3)}</b><br>`+
+    `<b>3.</b> crit (${critName}) = <b>${crit.toFixed(3)}</b><br>`+
+    `<b>4.</b> CI = ${xbar} ± ${crit.toFixed(3)}·${se.toFixed(3)} = <b>[${lo.toFixed(2)}, ${hi.toFixed(2)}]</b>`;
+  // spread of individual values (uses σ̂ directly) — the contrast interval.
+  // The spread of a single X is normal-based (deck p.349), so it ALWAYS uses the
+  // normal z critical value, independent of n — never the t used for the mean CI.
+  const sigInd=(known==='yes')?(+document.getElementById('s').value):sigHat;
+  const zInd=zppf(1-alpha/2);
+  const ilo=xbar-zInd*sigInd, ihi=xbar+zInd*sigInd;
+  document.getElementById('indpct').textContent=(conf*100).toFixed(0);
+  document.getElementById('indci').textContent=`[ ${ilo.toFixed(2)} , ${ihi.toFixed(2)} ]`;
+  drawCov();                                     // keep the coverage picture in sync
+}
+function loadAlumni(){
+  document.getElementById('xbar').value=42720;document.getElementById('n').value=25;
+  document.getElementById('sform').value='div_n';document.getElementById('s').value=6256;
+  document.getElementById('known').value='no';document.getElementById('normal').value='yes';
+  document.getElementById('conf').value='0.95';calc();
+}
+function loadRent(){
+  document.getElementById('xbar').value=8.30;document.getElementById('n').value=50;
+  document.getElementById('sform').value='div_n';document.getElementById('s').value=2.07;
+  document.getElementById('known').value='no';document.getElementById('normal').value='yes';
+  document.getElementById('conf').value='0.90';calc();
+}
+['xbar','n','s','sform'].forEach(id=>document.getElementById(id).addEventListener('input',calc));
+
+/* ===================== ③ coverage simulation ===================== */
+let seed=12345; function rnd(){seed=(1103515245*seed+12345)&0x7fffffff;return seed/0x7fffffff;}
+function randn(){let u=rnd()||0.001,v=rnd()||0.001;return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function resim(){seed=(Date.now()&0x7fffffff)||12345;drawCov();}
+function drawCov(){
+  const conf=+document.getElementById('conf').value, z=zppf(1-(1-conf)/2);
+  const c=document.getElementById('cov'); const {ctx:x,W,H}=prep(c); const pad=34;
+  x.clearRect(0,0,W,H);
+  const mu=50,sig=10,n=25,se=sig/Math.sqrt(n);
+  // axis wide enough to always contain xbar ± z·se (xbar wanders ~±5·se)
+  const lo=mu-(5+z)*se, hi=mu+(5+z)*se;
+  const sx=v=>pad+(v-lo)/(hi-lo)*(W-2*pad);
+  // freeze the RNG sequence per draw so the picture is reproducible within a draw
+  let cover=0;const N=40;
+  for(let i=0;i<N;i++){
+    let s=0;for(let j=0;j<n;j++)s+=mu+sig*randn();const xb=s/n;
+    const l=xb-z*se,h=xb+z*se;const ok=l<=mu&&mu<=h;cover+=ok;
+    const y=pad+i/(N-1)*(H-2*pad-12);
+    x.strokeStyle=ok?green:red;x.lineWidth=2;x.beginPath();x.moveTo(sx(l),y);x.lineTo(sx(h),y);x.stroke();
+    x.fillStyle=fsblue;x.beginPath();x.arc(sx(xb),y,2.5,0,Math.PI*2);x.fill();
+  }
+  x.strokeStyle="#333";x.setLineDash([4,3]);x.lineWidth=1.5;x.beginPath();x.moveTo(sx(mu),pad-8);x.lineTo(sx(mu),H-pad+4);x.stroke();x.setLineDash([]);
+  x.fillStyle="#333";x.font="12px sans-serif";x.textAlign="center";
+  x.fillText("μ=50",sx(mu),pad-12);
+  x.fillText(`${cover}/${N} intervals cover μ  (${(cover/N*100).toFixed(0)}%, target ${(conf*100).toFixed(0)}%)`,W/2,H-8);
+  x.textAlign="left";
+}
+
+/* ===================== ④ chi-square & t shapes ===================== */
+function drawChi(){
+  const df=+document.getElementById('chidf').value;
+  document.getElementById('chidf_v').textContent=df;
+  const c=document.getElementById('chi'); const {ctx:x,W,H}=prep(c);
+  x.clearRect(0,0,W,H);
+  const padL=40,padB=26,padT=14,padR=14;
+  const xmax=Math.max(15, df+4*Math.sqrt(2*df));      // show out to ~4 SD
+  // find ymax over a grid
+  let ymax=0;for(let i=0;i<=400;i++){const xv=i/400*xmax;ymax=Math.max(ymax,chi2pdf(xv,df));}
+  ymax*=1.1;
+  const X=v=>padL+v/xmax*(W-padL-padR);
+  const Y=v=>H-padB-v/ymax*(H-padB-padT);
+  // axes
+  x.strokeStyle="#cdd4dd";x.lineWidth=1;x.beginPath();x.moveTo(padL,padT);x.lineTo(padL,H-padB);x.lineTo(W-padR,H-padB);x.stroke();
+  // curve
+  x.strokeStyle=fsblue;x.lineWidth=2.2;x.beginPath();
+  for(let i=0;i<=400;i++){const xv=i/400*xmax;const yv=chi2pdf(xv,df);const px=X(xv),py=Y(yv);i?x.lineTo(px,py):x.moveTo(px,py);}
+  x.stroke();
+  // mean marker E=df
+  x.strokeStyle=violet;x.setLineDash([4,3]);x.lineWidth=1.3;x.beginPath();x.moveTo(X(df),padT);x.lineTo(X(df),H-padB);x.stroke();x.setLineDash([]);
+  x.fillStyle=violet;x.font="11px sans-serif";x.textAlign="center";x.fillText("E="+df,X(df),padT+26);
+  x.fillStyle="#5a6573";x.textAlign="left";x.fillText("χ²",W-padR-16,H-padB+18);
+  x.textAlign="left";x.fillText(`df=${df} · E=${df} · V=${2*df}`,padL+4,padT+10);
+}
+function drawT(){
+  const df=+document.getElementById('tdf').value;
+  document.getElementById('tdf_v').textContent=df;
+  const c=document.getElementById('tdist'); const {ctx:x,W,H}=prep(c);
+  x.clearRect(0,0,W,H);
+  const padL=24,padB=26,padT=14,padR=14;
+  const xmax=4, ymax=0.45;
+  const X=v=>padL+(v+xmax)/(2*xmax)*(W-padL-padR);
+  const Y=v=>H-padB-v/ymax*(H-padB-padT);
+  x.strokeStyle="#cdd4dd";x.lineWidth=1;x.beginPath();x.moveTo(padL,H-padB);x.lineTo(W-padR,H-padB);x.stroke();
+  x.beginPath();x.moveTo(X(0),padT);x.lineTo(X(0),H-padB);x.stroke();
+  // standard normal (grey, reference)
+  x.strokeStyle=grey;x.lineWidth=2;x.beginPath();
+  for(let i=0;i<=400;i++){const xv=-xmax+i/400*2*xmax;const py=Y(phi(xv));i?x.lineTo(X(xv),py):x.moveTo(X(xv),py);}
+  x.stroke();
+  // t (violet)
+  x.strokeStyle=violet;x.lineWidth=2.4;x.beginPath();
+  for(let i=0;i<=400;i++){const xv=-xmax+i/400*2*xmax;const py=Y(tpdf(xv,df));i?x.lineTo(X(xv),py):x.moveTo(X(xv),py);}
+  x.stroke();
+  x.font="11px sans-serif";
+  x.fillStyle=grey;x.fillText("N(0,1)",X(1.4),Y(phi(1.4))-6);
+  x.fillStyle=violet;x.fillText("t, df="+df,X(-2.9),Y(tpdf(0,df))+2);
+  const v=df>2?(df/(df-2)).toFixed(2):'∞';
+  x.fillStyle="#5a6573";x.fillText("Var(t)="+v,padL+4,padT+10);
+}
+document.getElementById('chidf').addEventListener('input',drawChi);
+document.getElementById('tdf').addEventListener('input',drawT);
+
+/* ===================== ⑤ CI for σ² ===================== */
+function calcSig(){
+  const n=+document.getElementById('sn').value, s2=+document.getElementById('ss2').value;
+  const conf=+document.getElementById('sconf').value, alpha=1-conf;
+  const warn=document.getElementById('sig_warn');warn.style.display='none';
+  document.getElementById('scl').textContent=conf;
+  if(!(n>=2)||!Number.isFinite(n)||!(s2>=0)||!isFinite(s2)){
+    document.getElementById('sig_pt').textContent='—';
+    document.getElementById('sig_ci').textContent='—';
+    document.getElementById('sig_det').innerHTML='';
+    warn.textContent='Enter n ≥ 2 and s² ≥ 0.';warn.style.display='block';return;
+  }
+  const df=n-1;
+  const sigHat2=n/(n-1)*s2;
+  const clo=chi2ppf(alpha/2,df), cup=chi2ppf(1-alpha/2,df);
+  const lo=n*s2/cup, hi=n*s2/clo;
+  document.getElementById('sig_pt').textContent=sigHat2.toFixed(2);
+  document.getElementById('sig_ci').textContent=`[ ${lo.toFixed(1)} , ${hi.toFixed(1)} ]`;
+  document.getElementById('sig_det').innerHTML=
+    `n·s² = ${n}·${s2} = ${(n*s2).toFixed(0)}<br>`+
+    `χ²<sub>${df};${(alpha/2).toFixed(3)}</sub> = ${clo.toFixed(3)} (lower) · χ²<sub>${df};${(1-alpha/2).toFixed(3)}</sub> = ${cup.toFixed(3)} (upper)<br>`+
+    `lower = ${(n*s2).toFixed(0)}/${cup.toFixed(3)} = ${lo.toFixed(1)} · upper = ${(n*s2).toFixed(0)}/${clo.toFixed(3)} = ${hi.toFixed(1)}`;
+}
+function loadVarEx(){
+  document.getElementById('sn').value=30;document.getElementById('ss2').value=225;
+  document.getElementById('sconf').value='0.95';calcSig();
+}
+['sn','ss2'].forEach(id=>document.getElementById(id).addEventListener('input',calcSig));
+document.getElementById('sconf').addEventListener('change',calcSig);
+
+/* ===================== tabs ===================== */
+function showTab(name){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.toggle('hidden',p.dataset.pane!==name));
+  // (re)draw canvases that just became visible so DPR sizing is correct
+  if(name==='cov') drawCov();
+  if(name==='dist'){drawChi();drawT();}
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+
+/* ===================== resize: re-render visible canvases crisply ===== */
+let rT;
+window.addEventListener('resize',()=>{
+  clearTimeout(rT);
+  rT=setTimeout(()=>{
+    if(!document.querySelector('[data-pane="cov"]').classList.contains('hidden')) drawCov();
+    if(!document.querySelector('[data-pane="dist"]').classList.contains('hidden')){drawChi();drawT();}
+  },120);
+});
+
+/* ===================== init ===================== */
+calcDz();
+loadAlumni();      // fills μ-builder + draws coverage
+calcSig();         // prime σ² panel values
+drawChi();drawT(); // prime distribution shapes once
+showTab('dz');     // open on the D(z) tab
+</script>
+</body>
+</html>

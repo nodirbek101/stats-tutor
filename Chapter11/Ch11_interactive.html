@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch.11 — Point Estimators</title>
+<link rel="stylesheet" href="../assets/shared.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/contrib/auto-render.min.js"></script>
+<style>
+  .wrap{max-width:1000px;margin:18px auto;padding:0 18px;}
+  .card{margin-bottom:16px;}
+  canvas{width:100%;height:auto;display:block;border:1px solid #e3e7ec;border-radius:8px;background:#fff;}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:10px;font-size:13px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .stat .lab{font-size:11px;color:#5a6573;text-transform:none;letter-spacing:normal}
+  .stat .val{font-size:19px;}
+  input[type=range]{width:150px}
+  .legend{font-size:12px;color:#3a4452;line-height:1.6;background:#f5f6f8;border-radius:8px;padding:10px 12px;margin:10px 0 2px}
+  .legend b{color:var(--fsblue)}
+  .swatch{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:middle;margin-right:4px}
+  .banner{font-size:13px;line-height:1.55;background:color-mix(in srgb,var(--accent) 9%,#fff);
+    border:1px solid color-mix(in srgb,var(--accent) 35%,#fff);border-radius:10px;padding:11px 14px;margin-bottom:16px}
+  .banner b{color:var(--accent)}
+  @media(max-width:760px){ .grid{grid-template-columns:1fr 1fr} }
+</style>
+</head>
+<body data-chapter="11" data-part="III">
+<script src="../assets/site.js"></script>
+<header>
+  <h1>Chapter 11 · Point Estimators</h1>
+  <p>Inferential statistics begins: use a sample to estimate unknown population parameters. What makes an estimator <i>good</i> — unbiasedness, efficiency, consistency, MSE.</p>
+</header>
+<div class="wrap">
+
+  <div class="banner">
+    <b>What this chapter is about.</b> A <span class="gloss" tabindex="0" data-tip="A formula applied to the sample, e.g. \(\bar{X}\). Because the sample is random, the estimator is itself a random variable.">point estimator</span>
+    \(\hat{\theta}\) guesses an unknown population value \(\theta\) (here the mean <span class="gloss" tabindex="0" data-tip="Greek mu — the true population mean. Unknown in real life; we fix it to 50 here only so you can see whether the estimators land on it.">\(\mu\)</span>\(=50\) and variance
+    <span class="gloss" tabindex="0" data-tip="Greek sigma-squared — the true population variance. Here \(\sigma^2=100\), so \(\sigma=10\).">\(\sigma^2\)</span>\(=100\)). The five panels below walk the whole chapter:
+    <b>1</b> sampling distribution &amp; unbiasedness · <b>2</b> the \(n-1\) variance correction · <b>3</b> efficiency · <b>4</b> consistency · <b>5</b> \(\text{MSE}=\text{variance}+\text{bias}^2\).
+    Every number on this page was recomputed in Python and matches the deck.
+  </div>
+
+  <div class="howto">
+    <h4>What to try</h4>
+    <p>Work top to bottom. In each panel: move the slider, then press the big sample buttons and <b>watch the numbers and bars move</b>. The grey self-check under each panel hides the answer until you click — try to answer first.</p>
+  </div>
+
+  <div class="legend">
+    <b>Symbol key.</b>
+    <span class="gloss" tabindex="0" data-tip="The sample mean = add up your n draws and divide by n. Our estimator for \(\mu\).">\(\bar{X}\)</span> = sample mean &nbsp;·&nbsp;
+    <span class="gloss" tabindex="0" data-tip="Naive empirical variance: sum of squared deviations divided by n. It is biased — it underestimates \(\sigma^2\).">\(S^2\)&nbsp;(\(\div n\))</span> = variance dividing by \(n\) (naive, biased) &nbsp;·&nbsp;
+    <span class="gloss" tabindex="0" data-tip="Sigma-hat-squared: the corrected variance estimator, dividing by \(n-1\) instead of \(n\). Unbiased: \(E(\hat{\sigma}^2)=\sigma^2\).">\(\hat{\sigma}^2\)&nbsp;(\(\div(n-1)\))</span> = corrected variance (unbiased) &nbsp;·&nbsp;
+    <span class="gloss" tabindex="0" data-tip="The standard error of \(\bar{X}\) — how spread out the sample mean is from sample to sample. Equals \(\sigma\) divided by the square root of n.">\(\sigma/\sqrt{n}\)</span> = spread of \(\bar{X}\) &nbsp;·&nbsp;
+    <span class="gloss" tabindex="0" data-tip="Bias = \(E(\hat{\theta})-\theta\). Zero means unbiased (right on average). Negative means it underestimates on average.">bias</span> &nbsp;·&nbsp;
+    <span class="gloss" tabindex="0" data-tip="Mean Squared Error = average squared distance from the truth. \(\text{MSE}=\text{variance}+\text{bias}^2\). The all-in-one quality score.">MSE</span>
+  </div>
+
+  <!-- ============ PANEL 1: sampling distribution of X̄ ============ -->
+  <div class="card">
+    <div class="controls">
+      <span>sample size n = <b id="nv">5</b></span>
+      <input type="range" id="n" min="2" max="40" value="5" oninput="reset()">
+      <button onclick="batch(1)">+1 sample</button>
+      <button onclick="batch(200)">+200</button>
+      <button onclick="batch(5000)">+5000</button>
+      <button onclick="reset()">Reset</button>
+      <span class="note" style="margin:0">changing n starts a fresh run (you can't mix sample sizes)</span>
+    </div>
+    <h2>1 · Distribution of the sample mean \(\bar{X}\) — is it unbiased?</h2>
+    <canvas id="means" width="920" height="230"></canvas>
+    <p class="note"><span class="swatch" style="background:#003366"></span>Blue bars = how often your \(\bar{X}\) values landed in each slot (a histogram of your results).
+      <span class="swatch" style="background:#961e1e"></span>Red curve = the <b>theoretical</b> bell shape \(N(\mu,\,\sigma/\sqrt{n})\) it should follow — a <i>shape guide drawn to the same peak height, not a fit to your bars</i>.
+      <span class="swatch" style="background:#b8860b"></span>Gold line = average of all your \(\bar{X}\) values; it sits on \(\mu=50\) because \(\bar{X}\) is <b>unbiased</b>. The cloud <span class="gloss" tabindex="0" data-tip="Standard error \(\sigma/\sqrt{n}\) shrinks as \(n\) grows: 4.47 at \(n=5\), 1.58 at \(n=40\). Tighter cloud = better estimate.">tightens as n grows</span> (\(\sigma/\sqrt{n}\)).</p>
+    <div class="howto">
+      <h4>What to try here</h4>
+      <p>Set <b>n = 2</b>, press <b>+5000</b>: the blue cloud is wide. Now drag n up to <b>40</b> and press <b>+5000</b> again: same centre (50), much narrower. The <b>centre never moves</b> (unbiased) — only the <b>width</b> shrinks (more efficient).</p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> You drew 5000 sample means and the gold line still sits on 50. What property of \(\bar{X}\) does that demonstrate — and would a wider or narrower cloud appear if you raised n?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer"><b>Unbiasedness:</b> \(E(\bar{X})=\mu\), so averaging many \(\bar{X}\)'s lands on the true \(\mu=50\) no matter what n is. Raising n does <i>not</i> shift the centre; it <b>narrows</b> the cloud because the spread of \(\bar{X}\) is \(\sigma/\sqrt{n}\) (it falls as n rises). Centre = bias question; width = efficiency question.</div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL 2: variance estimators ============ -->
+  <div class="card">
+    <h2>2 · Variance estimators: naive (\(\div n\)) vs corrected (\(\div(n-1)\))</h2>
+    <p class="note">Each sample also gives two guesses for \(\sigma^2=100\): the naive
+      <span class="gloss" tabindex="0" data-tip="\(S^2=\tfrac{1}{n}\sum(X_j-\bar{X})^2\). Biased low because the data were used to compute \(\bar{X}\) first.">\(S^2\) (\(\div n\))</span> and the corrected
+      <span class="gloss" tabindex="0" data-tip="\(\hat{\sigma}^2=\tfrac{1}{n-1}\sum(X_j-\bar{X})^2\). Unbiased: it divides by \(n-1\) to repay the one degree of freedom spent on \(\bar{X}\).">\(\hat{\sigma}^2\) (\(\div(n-1)\))</span>. The tiles below average them over all your samples.</p>
+    <div class="grid">
+      <div class="stat"><div class="lab">True \(\sigma^2\)</div><div class="val">100.00</div></div>
+      <div class="stat"><div class="lab">avg of \(S^2\) (\(\div n\)) — biased</div><div class="val" id="naive" style="color:var(--red)">—</div></div>
+      <div class="stat"><div class="lab">avg of \(\hat{\sigma}^2\) (\(\div(n-1)\)) — unbiased</div><div class="val" id="corr" style="color:var(--green)">—</div></div>
+    </div>
+    <div class="grid2">
+      <div class="stat"><div class="lab">predicted biased value \(\tfrac{n-1}{n}\cdot\sigma^2\)</div><div class="val" id="pred">—</div></div>
+      <div class="stat"><div class="lab"># samples drawn</div><div class="val" id="cnt">0</div></div>
+    </div>
+    <h2 style="margin-top:16px">Bias gauge — distance from true \(\sigma^2=100\)</h2>
+    <canvas id="gauge" width="920" height="150"></canvas>
+    <p class="note">The red (\(\div n\)) average sits below 100 by exactly the factor
+      <span class="gloss" tabindex="0" data-tip="Because \(E(S^2)=\tfrac{n-1}{n}\cdot\sigma^2\). At \(n=2\) that's 50% of \(\sigma^2\); at \(n=10\), 90%; at \(n=40\), 97.5%. The smaller \(n\), the bigger the shortfall.">\(\tfrac{n-1}{n}\)</span>,
+      while the green (\(\div(n-1)\)) average hovers at 100. <b>Drag n to 2</b> — the red bar drops to about 50 (half of \(\sigma^2\)), the most dramatic case — then raise n and the gap shrinks.</p>
+    <div class="howto">
+      <h4>What to try here</h4>
+      <p>Set <b>n = 2</b>, press <b>+5000</b>: red \(\approx\) 50, green \(\approx\) 100. Set <b>n = 10</b>: red \(\approx\) 90, green \(\approx\) 100. The corrected estimator (\(\div(n-1)\)) always tracks the dashed 100 line; the naive one (\(\div n\)) only catches up as n grows.</p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> At n = 5, what percent of the true \(\sigma^2=100\) should the naive average \(S^2\) land on, and <i>why</i> \(n-1\) instead of \(n\)?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer"><b>80%.</b> \(E(S^2)=\tfrac{n-1}{n}\cdot\sigma^2=\tfrac{4}{5}\cdot100=\mathbf{80}\). We divide by <b>\(n-1\)</b> because computing \(\bar{X}\) from the same data uses up <b>one degree of freedom</b> (the deviations sum to zero, so only \(n-1\) are free). Dividing by \(n-1\) instead of \(n\) scales the estimate up by \(\tfrac{n}{n-1}\) and exactly removes the bias: \(E(\hat{\sigma}^2)=\sigma^2\).</div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL 3: efficiency ============ -->
+  <div class="card">
+    <h2>3 · Efficiency — three unbiased estimators of \(\mu\), side by side</h2>
+    <p class="note">All three of these estimate \(\mu\) and all three are <b>unbiased</b> (centred on 50). So unbiasedness can't pick a winner — we compare their
+      <span class="gloss" tabindex="0" data-tip="Among unbiased estimators, the more efficient one has the smaller variance — it scatters less around the truth, so it is the more reliable single guess.">variance</span> (spread). Smaller spread = more efficient.</p>
+    <div class="controls">
+      <span>sample size n = <b id="effnv">10</b></span>
+      <input type="range" id="effn" min="2" max="40" value="10" oninput="drawEff()">
+    </div>
+    <canvas id="eff" width="920" height="250"></canvas>
+    <div class="grid">
+      <div class="stat"><div class="lab" title="estimator = the very first draw"><span class="gloss" tabindex="0" data-tip="\(\hat{\mu}_1=X_1\) — just use the first observation and ignore the rest. Unbiased but throws away data.">\(\hat{\mu}_1=X_1\)</span> &nbsp; \(V=\sigma^2\)</div><div class="val" id="effv1" style="color:#961e1e">—</div></div>
+      <div class="stat"><div class="lab"><span class="gloss" tabindex="0" data-tip="\(\hat{\mu}_2=(X_1+X_2)/2\) — average of the first two draws only. Unbiased, variance \(\sigma^2/2\), regardless of n.">\(\hat{\mu}_2=(X_1+X_2)/2\)</span> &nbsp; \(V=\sigma^2/2\)</div><div class="val" id="effv2" style="color:#b8860b">—</div></div>
+      <div class="stat"><div class="lab"><span class="gloss" tabindex="0" data-tip="\(\hat{\mu}_3=\bar{X}\) — average of all n draws. Unbiased, variance \(\sigma^2/n\) — the smallest, and it keeps shrinking with n.">\(\hat{\mu}_3=\bar{X}\)</span> &nbsp; \(V=\sigma^2/n\)</div><div class="val" id="effv3" style="color:#14552d">—</div></div>
+    </div>
+    <p class="note">Variances: \(V(X_1)=\sigma^2\), \(V((X_1+X_2)/2)=\sigma^2/2\), \(V(\bar{X})=\sigma^2/\)<b>\(n\)</b>. The full sample mean \(\bar{X}\) has the smallest variance for every \(n\ge3\), and unlike the other two it <b>keeps improving as n grows</b>. (At n = 2, \(\bar{X}\) coincides with the 2-point average \(\hat{\mu}_2\), so those two tie at \(\sigma^2/2=50\); \(\hat{\mu}_1=X_1\) still sits at \(\sigma^2=100\). From n = 3 on, \(\bar{X}\) pulls ahead of both.) The curves show each estimator's sampling distribution; the narrowest one is the most efficient.</p>
+    <div class="howto">
+      <h4>What to try here</h4>
+      <p>At <b>n = 10</b>, the green \(\bar{X}\) curve is a tall spike (\(V=10\)) while \(\hat{\mu}_1\) (red) is a flat wide hump (\(V=100\)) and \(\hat{\mu}_2\) (gold) sits in between (\(V=50\)). Drag n up: only the <b>green</b> curve keeps getting taller and narrower — \(X_1\) and the 2-point average never improve, because they ignore the extra data.</p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> At n = 10 and \(\sigma^2=100\), rank \(V(X_1)\), \(V((X_1+X_2)/2)\), \(V(\bar{X})\) from largest to smallest, with numbers. Which is the most efficient?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(V(X_1)=\sigma^2=\mathbf{100}\gt V((X_1+X_2)/2)=\sigma^2/2=\mathbf{50}\gt V(\bar{X})=\sigma^2/n=100/10=\mathbf{10}\). <b>\(\bar{X}\) is the most efficient</b> (smallest variance). Adding more data only helps \(\bar{X}\) — the other two are stuck at 100 and 50 no matter how large n gets.</div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL 4: consistency ============ -->
+  <div class="card">
+    <h2>4 · Consistency &amp; asymptotic unbiasedness</h2>
+    <p class="note">An estimator is
+      <span class="gloss" tabindex="0" data-tip="Consistent: as \(n\to\infty\) the estimator converges in probability to the truth — \(P(|\hat{\theta}_n-\theta|\gt\varepsilon)\to0\). Sufficient condition: \(E(\hat{\theta}_n)\to\theta\) and \(V(\hat{\theta}_n)\to0\).">consistent</span>
+      if it homes in on the truth as \(n\to\infty\). Sufficient condition: <b>\(\text{bias}\to0\)</b> and <b>\(\text{variance}\to0\)</b>. \(\bar{X}\) qualifies (unbiased, \(V=\sigma^2/n\to0\)). The naive \(S^2\) is only
+      <span class="gloss" tabindex="0" data-tip="Asymptotically unbiased: the bias vanishes in the limit, \(\lim_n E(\hat{\theta}_n)=\theta\), even if it is biased for finite n. The naive \(S^2\) qualifies because \((n-1)/n\to1\).">asymptotically unbiased</span>
+      — biased for finite n, but its bias factor \((n-1)/n\to1\).</p>
+    <div class="controls">
+      <span>watch n grow → </span>
+      <button onclick="consAnim()">Animate n: 2 → 200</button>
+      <span class="note" id="consstat" style="margin:0">n = 2</span>
+    </div>
+    <canvas id="cons" width="920" height="210"></canvas>
+    <p class="note">Top band: the spread of \(\bar{X}\) (\(\pm2\cdot\sigma/\sqrt{n}\)) collapses onto \(\mu=50\) as n grows — that is consistency in action. Bottom band: the naive \(S^2\) bias factor \((n-1)/n\) climbs toward 1 (asymptotic unbiasedness).</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> The naive \(S^2\) is biased for every finite n. How can it still be a sensible estimator for very large samples — and what stronger property does \(\bar{X}\) have that \(S^2\) lacks?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(S^2\) is <b>asymptotically unbiased</b>: its bias factor \((n-1)/n\to1\), so the bias vanishes as \(n\to\infty\). Combined with \(V(S^2)\to0\), that also makes it <b>consistent</b>. \(\bar{X}\) is stronger: it is <b>unbiased for every n</b> (not just in the limit), and also consistent. In practice we still prefer the corrected \(\hat{\sigma}^2\) so the estimate is unbiased even for small samples.</div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL 5: MSE = variance + bias^2 ============ -->
+  <div class="card">
+    <h2>5 · \(\text{MSE}=\text{variance}+\text{bias}^2\) — the bias–variance trade-off</h2>
+    <p class="note">A biased estimator can <b>beat</b> an unbiased one if its variance is smaller enough.
+      <span class="gloss" tabindex="0" data-tip="Mean Squared Error = \(E[(\hat{\theta}-\theta)^2]=V(\hat{\theta})+\text{bias}^2\). The single quality score combining random scatter and systematic offset. Prefer the smaller MSE.">MSE</span> \(=V+\text{bias}^2\)
+      is the score that decides. Here we estimate \(\sigma^2=100\) with the family
+      <span class="gloss" tabindex="0" data-tip="Divide the sum of squared deviations by \(k\) instead of \(n-1\). \(k=n-1\) is unbiased; bigger \(k\) shrinks the estimate (biased low) but also shrinks its variance.">\(\sum(X_j-\bar{X})^2/k\)</span>
+      and slide the divisor k. <i>Beyond the deck:</i> under normality the MSE-optimal divisor is \(n+1\) — shown here only to make the trade-off concrete; the deck asks only that you compare MSEs and keep bias small.</p>
+    <div class="controls">
+      <span>n = <b id="msenv">10</b></span>
+      <input type="range" id="msen" min="3" max="30" value="10" oninput="drawMSE()">
+      <span>divisor k = <b id="msekv">9</b></span>
+      <input type="range" id="msek" min="7" max="20" value="9" oninput="drawMSE()">
+      <button onclick="setK('nm1')">\(k=n-1\) (unbiased)</button>
+      <button onclick="setK('n')">\(k=n\) (naive)</button>
+      <button onclick="setK('opt')">\(k=n+1\) (min-MSE)</button>
+    </div>
+    <canvas id="mse" width="920" height="240"></canvas>
+    <div class="grid">
+      <div class="stat"><div class="lab">Variance of estimate</div><div class="val" id="mseV" style="color:#b8860b">—</div></div>
+      <div class="stat"><div class="lab">\(\text{bias}^2\)</div><div class="val" id="mseB" style="color:#961e1e">—</div></div>
+      <div class="stat"><div class="lab">\(\text{MSE}=V+\text{bias}^2\)</div><div class="val" id="mseT" style="color:#14552d">—</div></div>
+    </div>
+    <p class="note" id="msemsg">—</p>
+    <div class="howto">
+      <h4>What to try here</h4>
+      <p>At n = 10, click the three preset buttons in turn. Of these three presets, <b>\(k=n-1=9\)</b> is unbiased (\(\text{bias}^2=0\)) but has the <i>largest</i> MSE (2222) — though the curve climbs even higher for divisors smaller than \(n-1\). <b>\(k=n+1=11\)</b> is the most biased yet has the <i>smallest</i> MSE (1818) — the textbook bias–variance trade-off. The stacked bar shows variance (gold) + \(\text{bias}^2\) (red) summing to MSE.</p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Under normality the MSE-minimising divisor for this family is \(k=n+1\), even though it is <i>more</i> biased than the naive \(\div n\). How can a more-biased estimator have a smaller MSE?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Because \(\text{MSE}=V+\text{bias}^2\), and a larger divisor k <b>shrinks the estimate toward 0</b>, which lowers its <b>variance</b> faster than it raises <b>\(\text{bias}^2\)</b> — up to the optimum \(k^*=n+1\). At \(n=10\), \(\sigma^2=100\): \(k=9\) gives MSE = 2222 (all variance), \(k=10\) gives 1900, \(k=11\) gives <b>1818</b> (the minimum). Past \(k=11\) the growing \(\text{bias}^2\) overwhelms the variance saving and MSE climbs again. A bit of bias buys a lot of stability — but in practice we keep the bias modest, since a large bias eventually dominates MSE.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const fsblue="#003366",fsgold="#b8860b",red="#961e1e",green="#14552d",grey="#aab2bd",ink="#1d2733",mute="#5a6573";
+const MU=50,SIG=10,SIG2=100;
+
+/* ---- devicePixelRatio sharpening -------------------------------
+   Each canvas keeps its design (CSS-pixel) width/height from the
+   HTML attributes. We blow up the backing store by dpr and scale
+   the context once, so ALL draw code below works in design pixels
+   and stays crisp on a retina Mac. Re-applied on resize.          */
+function fitCanvas(c){
+  const dpr=window.devicePixelRatio||1;
+  if(!c._dw){ c._dw=c.width; c._dh=c.height; }      // capture design size once
+  const w=c._dw, h=c._dh;
+  c.width=Math.round(w*dpr); c.height=Math.round(h*dpr);
+  c.style.width="100%"; c.style.height="auto";
+  const ctx=c.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);                 // 1 unit = 1 design px
+  return ctx;
+}
+const DW=c=>c._dw, DH=c=>c._dh;                      // design width/height accessors
+
+function randn(){let u=0,v=0;while(u===0)u=Math.random();while(v===0)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+/* ===================== PANEL 1 + 2 ===================== */
+let xbars=[],naiveV=[],corrV=[];
+function reset(){document.getElementById('nv').textContent=document.getElementById('n').value;xbars=[];naiveV=[];corrV=[];draw();}
+function batch(k){
+  const n=+document.getElementById('n').value;
+  for(let t=0;t<k;t++){
+    const s=[];for(let i=0;i<n;i++)s.push(MU+SIG*randn());
+    const m=s.reduce((a,b)=>a+b,0)/n;
+    const ss=s.reduce((a,b)=>a+(b-m)**2,0);
+    xbars.push(m);naiveV.push(ss/n);corrV.push(ss/(n-1));
+  }
+  draw();
+}
+function draw(){
+  const n=+document.getElementById('n').value;
+  const c=document.getElementById('means'),x=fitCanvas(c);
+  const W=DW(c),H=DH(c),pad=34;
+  x.clearRect(0,0,W,H);
+  const lo=MU-4*SIG, hi=MU+4*SIG;const bins=50,cnt=new Array(bins).fill(0);
+  xbars.forEach(m=>{let b=Math.floor((m-lo)/(hi-lo)*bins);if(b>=0&&b<bins)cnt[b]++;});
+  const mx=Math.max(...cnt,1);const bw=(W-2*pad)/bins;
+  x.fillStyle=fsblue;cnt.forEach((c2,i)=>{const h=c2/mx*(H-2*pad);x.fillRect(pad+i*bw,H-pad-h,bw-1,h);});
+  // predicted normal sigma/sqrt(n): SHAPE GUIDE only, drawn to same peak height (not a density fit)
+  const ps=SIG/Math.sqrt(n);
+  const enough=xbars.length>=30;
+  x.strokeStyle=enough?red:"#e2a3a3";x.lineWidth=2;x.beginPath();
+  for(let px=pad;px<=W-pad;px++){const v=lo+(px-pad)/(W-2*pad)*(hi-lo);
+    const d=Math.exp(-0.5*((v-MU)/ps)**2);const yy=H-pad-d*(H-2*pad);if(px===pad)x.moveTo(px,yy);else x.lineTo(px,yy);}
+  x.stroke();x.lineWidth=1;
+  // axis
+  x.strokeStyle=grey;x.beginPath();x.moveTo(pad,H-pad);x.lineTo(W-pad,H-pad);x.stroke();
+  const sx=v=>pad+(v-lo)/(hi-lo)*(W-2*pad);
+  x.fillStyle=mute;x.font="10px sans-serif";x.textAlign="center";x.strokeStyle=grey;
+  for(let v=Math.ceil(lo/10)*10;v<=hi;v+=10){const tx=sx(v);
+    x.beginPath();x.moveTo(tx,H-pad);x.lineTo(tx,H-pad+4);x.stroke();
+    x.fillText(String(v),tx,H-pad+15);}
+  x.textAlign="left";
+  x.strokeStyle="#333";x.setLineDash([4,3]);x.beginPath();x.moveTo(sx(MU),pad);x.lineTo(sx(MU),H-pad);x.stroke();x.setLineDash([]);
+  x.font="11px sans-serif";
+  x.fillStyle="#333";x.textAlign="left";x.fillText("μ=50",sx(MU)+5,pad+11);
+  // red-curve caption so it is never mistaken for a fit
+  x.fillStyle=enough?red:"#c98e8e";x.textAlign="right";x.font="10px sans-serif";
+  x.fillText(enough?"theoretical N(μ, σ/√n) — shape only":"draw ≥30 samples to compare to theory",W-pad,pad+11);
+  x.font="11px sans-serif";
+  if(xbars.length){const am=xbars.reduce((a,b)=>a+b,0)/xbars.length;
+    x.strokeStyle=fsgold;x.beginPath();x.moveTo(sx(am),pad+16);x.lineTo(sx(am),H-pad);x.stroke();
+    const lbl="avg X̄="+am.toFixed(2);x.fillStyle=fsgold;
+    x.textAlign="right";x.fillText(lbl,sx(am)-5,pad+26);x.textAlign="left";}
+  // tiles
+  const avg=a=>a.length?a.reduce((s,b)=>s+b,0)/a.length:NaN;
+  document.getElementById('naive').textContent=naiveV.length?avg(naiveV).toFixed(2):"—";
+  document.getElementById('corr').textContent=corrV.length?avg(corrV).toFixed(2):"—";
+  document.getElementById('pred').textContent=((n-1)/n*100).toFixed(2);
+  document.getElementById('cnt').textContent=xbars.length;
+  drawGauge(naiveV.length?avg(naiveV):NaN, corrV.length?avg(corrV):NaN);
+}
+function drawGauge(naive, corr){
+  const c=document.getElementById('gauge'),g=fitCanvas(c);
+  const W=DW(c),H=DH(c),padL=46,padR=24,padT=18,padB=30;
+  g.clearRect(0,0,W,H);
+  // adaptive domain so even the n=2 naive bar (~50) is fully visible; floor at 40
+  const n=+document.getElementById('n').value;
+  const worst=(n-1)/n*100;                                  // predicted smallest naive value
+  const lo=Math.min(40, Math.floor(worst/10)*10-10);
+  const hi=120;const X=v=>padL+(v-lo)/(hi-lo)*(W-padL-padR);
+  g.strokeStyle=grey;g.fillStyle=mute;g.font="10px sans-serif";g.textAlign="center";
+  for(let v=Math.ceil(lo/10)*10;v<=hi;v+=10){const tx=X(v);
+    g.beginPath();g.moveTo(tx,H-padB);g.lineTo(tx,H-padB+4);g.stroke();
+    g.fillText(String(v),tx,H-padB+15);}
+  g.textAlign="left";
+  const rowH=26,gap=8,y0=padT;
+  function bar(y,val,color,label){
+    if(!isFinite(val)){g.fillStyle="#9aa3ad";g.font="11px sans-serif";g.fillText(label+": —",padL,y+rowH-9);return;}
+    const cv=Math.max(lo,Math.min(hi,val));
+    g.fillStyle=color;g.fillRect(padL,y,X(cv)-padL,rowH-2);
+    g.font="11px sans-serif";g.textBaseline="middle";
+    const tip=X(cv),txt=label+" = "+val.toFixed(2);
+    if(tip+6+g.measureText(txt).width<W-padR){g.fillStyle=ink;g.textAlign="left";g.fillText(txt,tip+6,y+(rowH-2)/2);}
+    else{g.fillStyle="#fff";g.textAlign="right";g.fillText(txt,tip-6,y+(rowH-2)/2);}
+    g.textAlign="left";g.textBaseline="alphabetic";
+  }
+  bar(y0,            naive,red,  "naive ÷n");
+  bar(y0+rowH+gap,   corr, green,"corrected ÷(n−1)");
+  const tx=X(100);
+  g.strokeStyle=fsblue;g.setLineDash([4,3]);g.lineWidth=2;
+  g.beginPath();g.moveTo(tx,padT-6);g.lineTo(tx,H-padB);g.stroke();
+  g.setLineDash([]);g.lineWidth=1;
+  g.fillStyle=fsblue;g.font="11px sans-serif";g.textAlign="center";
+  g.fillText("true σ²=100",tx,padT-9);g.textAlign="left";
+}
+
+/* ===================== PANEL 3: efficiency ===================== */
+function bell(x,cx,V,W,H,pad,xlo,xhi,peakScale,color){
+  // draw a normal density with variance V centered at cx; scaled so the
+  // TALLEST of the three curves (smallest V) just fits the panel.
+  const sd=Math.sqrt(V);
+  x.strokeStyle=color;x.lineWidth=2.2;x.beginPath();
+  for(let px=pad;px<=W-pad;px++){
+    const v=xlo+(px-pad)/(W-2*pad)*(xhi-xlo);
+    const d=Math.exp(-0.5*((v-cx)/sd)**2)/sd;        // true density (1/sd factor)
+    const yy=H-pad-d*peakScale;
+    if(px===pad)x.moveTo(px,yy);else x.lineTo(px,yy);
+  }
+  x.stroke();x.lineWidth=1;
+}
+function drawEff(){
+  const n=+document.getElementById('effn').value;
+  document.getElementById('effnv').textContent=n;
+  const c=document.getElementById('eff'),x=fitCanvas(c);
+  const W=DW(c),H=DH(c),pad=34;
+  x.clearRect(0,0,W,H);
+  const V1=SIG2, V2=SIG2/2, V3=SIG2/n;
+  const xlo=MU-4*SIG, xhi=MU+4*SIG;
+  // common peak scale: tallest density is 1/sqrt(min V). map it to (H-2pad-22).
+  const minV=Math.min(V1,V2,V3);
+  const peakScale=(H-2*pad-22)*Math.sqrt(minV);      // so 1/sqrt(minV)*peakScale = H-2pad-22
+  // axis
+  x.strokeStyle=grey;x.beginPath();x.moveTo(pad,H-pad);x.lineTo(W-pad,H-pad);x.stroke();
+  const sx=v=>pad+(v-xlo)/(xhi-xlo)*(W-2*pad);
+  x.fillStyle=mute;x.font="10px sans-serif";x.textAlign="center";x.strokeStyle=grey;
+  for(let v=Math.ceil(xlo/10)*10;v<=xhi;v+=10){const tx=sx(v);
+    x.beginPath();x.moveTo(tx,H-pad);x.lineTo(tx,H-pad+4);x.stroke();x.fillText(String(v),tx,H-pad+15);}
+  // mu line
+  x.strokeStyle="#333";x.setLineDash([4,3]);x.beginPath();x.moveTo(sx(MU),pad-6);x.lineTo(sx(MU),H-pad);x.stroke();x.setLineDash([]);
+  x.fillStyle="#333";x.textAlign="center";x.font="11px sans-serif";x.fillText("μ=50",sx(MU),pad-9);
+  // curves (draw widest first so the tall narrow one sits on top)
+  bell(x,MU,V1,W,H,pad,xlo,xhi,peakScale,red);
+  bell(x,MU,V2,W,H,pad,xlo,xhi,peakScale,fsgold);
+  bell(x,MU,V3,W,H,pad,xlo,xhi,peakScale,green);
+  // legend box
+  x.font="11px sans-serif";x.textAlign="left";
+  const items=[["μ̂₁=X₁  V="+V1.toFixed(0),red],["μ̂₂=(X₁+X₂)/2  V="+V2.toFixed(0),fsgold],["μ̂₃=X̄  V="+V3.toFixed(1)+"  (most efficient)",green]];
+  let ly=pad+4;
+  items.forEach(([t,col])=>{x.fillStyle=col;x.fillRect(W-pad-188,ly-9,11,11);x.fillStyle=ink;x.fillText(t,W-pad-172,ly);ly+=17;});
+  // tiles
+  document.getElementById('effv1').textContent=V1.toFixed(1);
+  document.getElementById('effv2').textContent=V2.toFixed(1);
+  document.getElementById('effv3').textContent=V3.toFixed(1);
+}
+
+/* ===================== PANEL 4: consistency ===================== */
+let consTimer=null;
+function drawCons(n){
+  const c=document.getElementById('cons'),x=fitCanvas(c);
+  c.dataset.n=n;                                   // remember current n so resize can redraw it
+  const W=DW(c),H=DH(c),padL=46,padR=20;
+  x.clearRect(0,0,W,H);
+  document.getElementById('consstat').textContent="n = "+n;
+  const nmax=200, nmin=2;
+  const px=nn=>padL+(Math.log(nn)-Math.log(nmin))/(Math.log(nmax)-Math.log(nmin))*(W-padL-padR);  // log-n axis
+  // --- TOP band: X-bar consistency: shaded +-2 sigma/sqrt(n) funnel converging to mu ---
+  const topT=24, topB=H/2-8;
+  const yTop=v=>{ // map value [MU-25, MU+25] into top band
+    const vlo=MU-25, vhi=MU+25; return topB-(v-vlo)/(vhi-vlo)*(topB-topT);
+  };
+  x.fillStyle="#dfe6f0";
+  x.beginPath();
+  for(let nn=nmin;nn<=nmax;nn++){const se=SIG/Math.sqrt(nn);x.lineTo(px(nn),yTop(MU+2*se));}
+  for(let nn=nmax;nn>=nmin;nn--){const se=SIG/Math.sqrt(nn);x.lineTo(px(nn),yTop(MU-2*se));}
+  x.closePath();x.fill();
+  // mu line
+  x.strokeStyle=fsblue;x.lineWidth=1.5;x.beginPath();x.moveTo(padL,yTop(MU));x.lineTo(W-padR,yTop(MU));x.stroke();x.lineWidth=1;
+  x.fillStyle=fsblue;x.font="11px sans-serif";x.textAlign="left";x.fillText("μ=50",padL+4,yTop(MU)-5);
+  x.fillStyle=mute;x.fillText("X̄ ± 2·σ/√n  (spread → 0  ⇒ consistent)",padL+4,topT+2);
+  // moving marker
+  const se=SIG/Math.sqrt(n);
+  x.fillStyle=fsgold;x.fillRect(px(n)-1.5,yTop(MU+2*se),3,yTop(MU-2*se)-yTop(MU+2*se));
+  // --- BOTTOM band: naive S^2 bias factor (n-1)/n -> 1 (asymptotic unbiasedness) ---
+  const botT=H/2+12, botB=H-26;
+  const yBot=f=>botB-(f-0.4)/(1.0-0.4)*(botB-botT);   // factor domain [0.4,1.0]
+  x.strokeStyle=grey;x.beginPath();x.moveTo(padL,yBot(1.0));x.lineTo(W-padR,yBot(1.0));x.stroke();
+  x.setLineDash([3,3]);x.strokeStyle="#888";x.beginPath();x.moveTo(padL,yBot(1.0));x.lineTo(W-padR,yBot(1.0));x.stroke();x.setLineDash([]);
+  x.strokeStyle=red;x.lineWidth=2;x.beginPath();
+  for(let nn=nmin;nn<=nmax;nn++){const f=(nn-1)/nn;const yy=yBot(f);if(nn===nmin)x.moveTo(px(nn),yy);else x.lineTo(px(nn),yy);}
+  x.stroke();x.lineWidth=1;
+  const f=(n-1)/n;x.fillStyle=red;x.beginPath();x.arc(px(n),yBot(f),4,0,7);x.fill();
+  x.fillStyle=mute;x.textAlign="left";x.fillText("E(S²)/σ² = (n−1)/n → 1  (asymptotically unbiased)",padL+4,botT-2);
+  x.fillStyle=red;x.fillText("(n−1)/n = "+f.toFixed(3),px(n)+8,yBot(f)-6);
+  // n-axis ticks (log)
+  x.fillStyle=mute;x.font="10px sans-serif";x.textAlign="center";x.strokeStyle=grey;
+  [2,5,10,20,50,100,200].forEach(nn=>{const tx=px(nn);x.beginPath();x.moveTo(tx,botB);x.lineTo(tx,botB+4);x.stroke();x.fillText("n="+nn,tx,botB+15);});
+}
+function consAnim(){
+  if(consTimer)clearInterval(consTimer);
+  let n=2;
+  consTimer=setInterval(()=>{
+    drawCons(n);
+    n=Math.round(n*1.12)+1;
+    if(n>200){drawCons(200);clearInterval(consTimer);consTimer=null;}
+  },45);
+}
+
+/* ===================== PANEL 5: MSE ===================== */
+function setK(which){
+  const n=+document.getElementById('msen').value;
+  const k=which==='nm1'?n-1:which==='n'?n:n+1;
+  const sl=document.getElementById('msek');
+  // drawMSE() resets the slider bounds to [max(2,n-3) .. n+10] for this n,
+  // which always contains n-1, n and n+1, so each preset lands exactly on its label
+  sl.min=Math.max(2,n-3); sl.max=n+10;
+  sl.value=k;
+  drawMSE();
+}
+function mseStats(n,k){
+  // V_k = A/k, A=sum(Xj-Xbar)^2, E[A]=(n-1)sig2, Var[A]=2(n-1)sig4 (normal)
+  const bias=(n-1)/k*SIG2 - SIG2;
+  const V=2*(n-1)*SIG2*SIG2/(k*k);
+  return {bias, V, b2:bias*bias, mse:V+bias*bias};
+}
+function drawMSE(){
+  const n=+document.getElementById('msen').value;
+  const sl=document.getElementById('msek');
+  // tie the k slider's range to n so presets land on their labels and the
+  // marker/bar never leave the chart's drawn k-domain [max(2,n-3) .. n+10]
+  sl.min=Math.max(2,n-3); sl.max=n+10;
+  if(+sl.value<+sl.min) sl.value=sl.min;
+  if(+sl.value>+sl.max) sl.value=sl.max;
+  let k=+sl.value;
+  document.getElementById('msenv').textContent=n;
+  document.getElementById('msekv').textContent=k;
+  const c=document.getElementById('mse'),x=fitCanvas(c);
+  const W=DW(c),H=DH(c),padL=70,padR=20,padT=20,padB=46;
+  x.clearRect(0,0,W,H);
+  // MSE curve over k = max(2, n-3) .. n+10
+  const klo=Math.max(2,n-3), khi=n+10;
+  let maxM=0;for(let kk=klo;kk<=khi;kk++)maxM=Math.max(maxM,mseStats(n,kk).mse);
+  maxM*=1.08;
+  const X=kk=>padL+(kk-klo)/(khi-klo)*(W-padL-padR);
+  const Y=m=>H-padB-m/maxM*(H-padT-padB);
+  // axes
+  x.strokeStyle=grey;x.beginPath();x.moveTo(padL,padT);x.lineTo(padL,H-padB);x.lineTo(W-padR,H-padB);x.stroke();
+  x.fillStyle=mute;x.font="10px sans-serif";x.textAlign="center";
+  for(let kk=Math.ceil(klo);kk<=khi;kk++){const tx=X(kk);x.beginPath();x.moveTo(tx,H-padB);x.lineTo(tx,H-padB+4);x.stroke();x.fillText(String(kk),tx,H-padB+15);}
+  x.fillText("divisor k",(padL+W-padR)/2,H-padB+30);
+  x.save();x.translate(16,(padT+H-padB)/2);x.rotate(-Math.PI/2);x.textAlign="center";x.fillText("MSE",0,0);x.restore();
+  // y gridline labels
+  x.textAlign="right";
+  for(let g=0;g<=4;g++){const m=maxM*g/4;const yy=Y(m);x.strokeStyle="#eef1f5";x.beginPath();x.moveTo(padL,yy);x.lineTo(W-padR,yy);x.stroke();x.fillStyle=mute;x.fillText(m.toFixed(0),padL-6,yy+3);}
+  x.textAlign="left";
+  // mark special divisors
+  function vline(kk,col,lab){if(kk<klo||kk>khi)return;const tx=X(kk);x.strokeStyle=col;x.setLineDash([3,3]);x.beginPath();x.moveTo(tx,padT);x.lineTo(tx,H-padB);x.stroke();x.setLineDash([]);x.fillStyle=col;x.font="10px sans-serif";x.textAlign="center";x.fillText(lab,tx,padT+10);x.textAlign="left";}
+  vline(n-1,"#888","n−1");
+  vline(n,  "#888","n");
+  vline(n+1,green,"n+1 = min");
+  // MSE curve
+  x.strokeStyle=fsblue;x.lineWidth=2.2;x.beginPath();
+  for(let px2=0;px2<=400;px2++){const kk=klo+(khi-klo)*px2/400;const yy=Y(mseStats(n,kk).mse);if(px2===0)x.moveTo(X(kk),yy);else x.lineTo(X(kk),yy);}
+  x.stroke();x.lineWidth=1;
+  // current k marker + stacked variance/bias2 bar at right of marker
+  const st=mseStats(n,k);
+  const tx=X(k);
+  x.fillStyle=fsblue;x.beginPath();x.arc(tx,Y(st.mse),5,0,7);x.fill();
+  // stacked bar showing V (gold) + bias^2 (red) = MSE at current k, drawn as a thin column
+  const barW=14;const bx=tx-barW/2;
+  const yV=Y(st.V), yBase=Y(0), yTotal=Y(st.mse);
+  x.fillStyle=fsgold;x.fillRect(bx,yV,barW,yBase-yV);              // variance from 0..V
+  x.fillStyle=red;  x.fillRect(bx,yTotal,barW,yV-yTotal);          // bias^2 stacked on top
+  x.strokeStyle="#fff";x.strokeRect(bx,yTotal,barW,yBase-yTotal);
+  // tiles
+  document.getElementById('mseV').textContent=st.V.toFixed(0);
+  document.getElementById('mseB').textContent=st.b2.toFixed(0);
+  document.getElementById('mseT').textContent=st.mse.toFixed(0);
+  // message
+  const opt=mseStats(n,n+1).mse;
+  let msg;
+  if(k===n-1) msg="k = n−1 = "+(n-1)+": unbiased (bias²=0), the largest MSE of the three presets — all error is variance (the curve rises higher still for smaller k).";
+  else if(k===n) msg="k = n = "+n+": the naive ÷n estimator — slightly biased low, smaller MSE than ÷(n−1).";
+  else if(k===n+1) msg="k = n+1 = "+(n+1)+": the MSE-optimal divisor under normality — most biased of these three, yet smallest MSE = "+opt.toFixed(0)+".";
+  else msg="k = "+k+": "+(st.mse<=opt*1.001?"near the minimum.":"away from the optimum k* = n+1 = "+(n+1)+".");
+  document.getElementById('msemsg').textContent=msg;
+}
+
+/* ===================== init + resize ===================== */
+function drawAll(){draw();drawEff();drawCons(+document.getElementById('cons').dataset.n||2);drawMSE();}
+function initLab(){
+  reset();
+  batch(300);
+  drawEff();
+  document.getElementById('cons').dataset.n=2;drawCons(2);
+  drawMSE();
+}
+// redraw on resize so dpr / layout changes stay crisp (debounced)
+let rT=null;
+window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{
+  // stop any running consistency animation so it can't overwrite the redraw,
+  // then redraw the consistency panel at its current n (not a hardcoded 2)
+  if(consTimer){clearInterval(consTimer);consTimer=null;}
+  draw();drawEff();drawMSE();
+  drawCons(+document.getElementById('cons').dataset.n||2);
+},150);});
+initLab();
+</script>
+</body>
+</html>

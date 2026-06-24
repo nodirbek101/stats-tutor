@@ -1,0 +1,127 @@
+\documentclass[11pt]{article}
+\input{../_template/preamble.tex}
+
+\title{\textcolor{fsblue}{\textbf{Chapter 3 — Two-Dimensional Distributions}}\\[2pt]
+\large Frankfurt School · Statistics \& Probability · Study Guide}
+\author{Claude — personal tutor}
+\date{}
+\begin{document}
+\maketitle
+\hrule\vspace{4pt}
+\noindent\textit{Based on the course deck (Schira, ch.~3). We now watch \textbf{two} variables
+at once: how they are jointly distributed, whether they are independent, and how strongly they
+move together (covariance, correlation). Every number recomputed in Python.}
+\vspace{6pt}\hrule
+\tableofcontents\vspace{8pt}
+
+\section{Scatterplot \& joint distribution}
+\begin{intuition}
+Univariate $=$ one variable. \textbf{Bivariate} $=$ pairs $(x_i,y_i)$, e.g.\ (years of education,
+income). Plot the pairs $\Rightarrow$ a \textbf{scatter plot}. Count the pairs $\Rightarrow$ a
+\textbf{contingency table}.
+\end{intuition}
+\begin{formulabox}
+The contingency table holds $n_{ij}=\mathrm{absF}(X=x_i\cap Y=y_j)$.\\
+Row sums $n_{i\bullet}=\sum_j n_{ij}$, column sums $n_{\bullet j}=\sum_i n_{ij}$, total $n$.\\
+Relative version: $h_{ij}=n_{ij}/n$, with $\sum_i\sum_j h_{ij}=1$.
+\end{formulabox}
+
+\section{Marginal distributions}
+\begin{formulabox}
+The \textbf{marginal distributions} are the row/column sums:
+\[ h_{i\bullet}=\mathrm{relF}(X=x_i)=\frac{n_{i\bullet}}{n},\qquad
+   h_{\bullet j}=\mathrm{relF}(Y=y_j)=\frac{n_{\bullet j}}{n}. \]
+From them (cardinal data):
+$\bar x=\sum_i h_{i\bullet}x_i$, $\ \bar y=\sum_j h_{\bullet j}y_j$,
+$\ s_X^2=\sum_i h_{i\bullet}(x_i-\bar x)^2$, $\ s_Y^2=\sum_j h_{\bullet j}(y_j-\bar y)^2$.
+\end{formulabox}
+\begin{example}[Running 2×3 example]
+$X\in\{30,60\}$, $Y\in\{1,2,4\}$, $n=200$. Relative-frequency table:
+\begin{center}
+\begin{tabular}{@{}c|ccc|c@{}}
+\toprule
+$X\backslash Y$ & 1 & 2 & 4 & $h_{i\bullet}$\\\midrule
+30 & 0.12 & 0.12 & 0.16 & \textbf{0.40}\\
+60 & 0.08 & 0.18 & 0.34 & \textbf{0.60}\\\midrule
+$h_{\bullet j}$ & \textbf{0.20} & \textbf{0.30} & \textbf{0.50} & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+$\bar x=30(0.4)+60(0.6)=48$, $\ s_X^2=0.4(30-48)^2+0.6(60-48)^2=216$.\\
+$\bar y=1(0.2)+2(0.3)+4(0.5)=2.8$, $\ s_Y^2=0.2(1{-}2.8)^2+0.3(2{-}2.8)^2+0.5(4{-}2.8)^2=1.56$.
+\end{example}
+
+\section{Conditional distributions \& independence}
+\begin{formulabox}
+\textbf{Conditional} distribution of $X$ given $Y=y_j$ (normalise a \emph{column}):
+$\;h_{i\mid Y=y_j}=\dfrac{h_{ij}}{h_{\bullet j}}$.\\
+Of $Y$ given $X=x_i$ (normalise a \emph{row}): $\;h_{j\mid X=x_i}=\dfrac{h_{ij}}{h_{i\bullet}}$.\\[3pt]
+\textbf{Statistical independence:} $\;h_{ij}=h_{i\bullet}\cdot h_{\bullet j}$ for \emph{all} $i,j$.
+Equivalently, every conditional distribution equals the marginal.
+\end{formulabox}
+\begin{example}
+$h_{i\mid Y=1}=(0.12/0.2,\,0.08/0.2)=(0.60,0.40)$, but the marginal of $X$ is $(0.40,0.60)$.
+They differ $\Rightarrow$ $X$ and $Y$ are \textbf{dependent}.
+\begin{center}\includegraphics[width=0.55\linewidth]{figures/conditional.pdf}\end{center}
+\end{example}
+
+\section{Mean \& variance of sums; covariance}
+\begin{formulabox}
+\textbf{Means add} always (independent or not): $\overline{x\pm y}=\bar x\pm\bar y$.\\[3pt]
+\textbf{Variance of a sum/difference:}
+\[ s^2_{X\pm Y}=s_X^2+s_Y^2\pm 2c_{XY},\qquad
+   c_{XY}:=\frac1n\sum_{j=1}^n (x_j-\bar x)(y_j-\bar y). \]
+$c_{XY}$ is the \textbf{covariance}. Shortcut: $c_{XY}=\overline{xy}-\bar x\,\bar y$, and from a table
+$c_{XY}=\sum_i\sum_j h_{ij}x_iy_j-\bar x\,\bar y$.
+\end{formulabox}
+\begin{example}
+$\overline{xy}=\sum h_{ij}x_iy_j=138$, so $c_{XY}=138-48\cdot2.8=138-134.4=3.6$.
+\begin{center}\includegraphics[width=0.5\linewidth]{figures/covariance_quadrants.pdf}\end{center}
+\end{example}
+\begin{formulabox}
+\textbf{Covariance \& independence (one-way only!):}
+\[ X,Y\ \text{independent} \Rightarrow c_{XY}=0,\qquad
+   c_{XY}\neq0 \Rightarrow \text{linearly dependent.} \]
+But $c_{XY}=0 \not\Rightarrow$ independence (it sees only the \emph{linear} part).
+\end{formulabox}
+
+\section{Correlation coefficient (Bravais–Pearson)}
+\begin{formulabox}
+\[ r_{XY}:=\frac{c_{XY}}{s_X\,s_Y},\qquad -1\le r_{XY}\le 1. \]
+Unit-free; $|r|$ is invariant under linear transforms $U=a_1+b_1X$, $V=a_2+b_2Y$ ($b_i\neq0$).
+\end{formulabox}
+\begin{example}
+$r_{XY}=\dfrac{3.6}{\sqrt{216}\,\sqrt{1.56}}=0.1961$ — a weak positive correlation.
+\begin{center}\includegraphics[width=0.92\linewidth]{figures/scatter_r.pdf}\end{center}
+\end{example}
+\begin{mistake}
+\textbf{Correlation $\neq$ causation.} A high $r$ (or even a causal-looking scatter) does not prove
+$X$ causes $Y$; a hidden third factor or pure chance can drive it. And $r=0$ only rules out a
+\emph{linear} relationship, not any relationship (e.g.\ $Y=X^2$ has $r\approx0$).
+\end{mistake}
+
+\section{Rank correlation (Spearman)}
+\begin{formulabox}
+Replace each value by its \textbf{rank}; ties get the average rank. Then
+\[ r^{\mathrm{Sp}}_{XY}:=r_{\,\mathrm{rg}(X),\,\mathrm{rg}(Y)} \]
+is the ordinary correlation \emph{of the ranks}. Use it for \textbf{ordinal} data or to capture
+\emph{monotone} (not necessarily linear) association, and for robustness to outliers.
+\end{formulabox}
+\begin{example}[Abitur grades, $n=10$]
+German vs.\ History scores. Working with average-rank ties gives
+$r^{\mathrm{Sp}}_{GH}=\dfrac{6.95}{2.8636\cdot2.8284}=0.8581$, a strong monotone link — much higher
+than the linear $r_{GH}=0.549$, because the relationship is monotone but not perfectly linear.
+\end{example}
+
+\section*{Chapter 3 — mastery checklist}
+\addcontentsline{toc}{section}{Mastery checklist}
+\begin{enumerate}[nosep]
+  \item Build a contingency table; read off joint, marginal, conditional distributions.
+  \item Compute $\bar x,\bar y,s_X^2,s_Y^2$ from the marginals.
+  \item Test independence via $h_{ij}=h_{i\bullet}h_{\bullet j}$ (or equal conditionals).
+  \item Compute covariance ($\overline{xy}-\bar x\bar y$) and $s^2_{X\pm Y}=s_X^2+s_Y^2\pm2c_{XY}$.
+  \item Know the one-way logic: independent $\Rightarrow c=0$, but $c=0\not\Rightarrow$ independent.
+  \item Compute $r_{XY}\in[-1,1]$; know $|r|$ invariance; never confuse correlation with causation.
+  \item Compute Spearman's rank correlation (average ranks for ties) and know when to prefer it.
+\end{enumerate}
+\end{document}

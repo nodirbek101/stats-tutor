@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch.5 — Combinatorics Calculator</title>
+<link rel="stylesheet" href="../assets/shared.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/contrib/auto-render.min.js"></script>
+<style>
+  /* Page-specific styling only. The page shell (header with the Part-II
+     accent bar, .card, h2, buttons, .howto/.selfcheck/.gloss primitives)
+     all come from ../assets/shared.css so this chapter matches the rest. */
+  .wrap{max-width:1000px;margin:18px auto;padding:0 18px;display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .card.full{grid-column:1/3;}
+  label{font-size:13px;display:block;margin:8px 0 3px;color:var(--muted);}
+  input[type=number]{width:90px;padding:6px;border:1px solid #cdd4dd;border-radius:6px;font-size:15px;}
+  .opts label{display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:14px;color:var(--ink);}
+  .warn{font-size:12.5px;color:var(--red);margin:6px 0 0;min-height:1em;}
+  .result{background:var(--grey);border-radius:10px;padding:16px;text-align:center;margin-top:14px;}
+  .result .formula{font-size:16px;color:var(--fsblue);margin-bottom:6px;line-height:1.5;}
+  .result .big{font-size:34px;font-weight:800;color:var(--red);word-break:break-all;}
+  .result .big.zero{color:var(--muted);font-size:24px;}
+  .desc{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.55;}
+  .steps{font-size:13.5px;color:var(--ink);margin-top:10px;line-height:1.6;background:#fff;
+         border:1px dashed var(--line);border-radius:8px;padding:10px 12px;text-align:left;}
+  .steps b{color:var(--fsblue);}
+  .ruletag{display:inline-block;background:var(--accent);color:#fff;border-radius:6px;
+           padding:2px 9px;font-size:12px;font-weight:700;margin-bottom:8px;}
+  table.cases{width:100%;font-size:13px;border-collapse:collapse;}
+  table.cases th,table.cases td{border:1px solid var(--line);padding:6px 8px;text-align:center;}
+  table.cases th{background:var(--grey);color:var(--fsblue);}
+  table.cases td.active{background:color-mix(in srgb,var(--accent) 18%,#fff);outline:2px solid var(--accent);font-weight:700;}
+  .bonus{font-size:11px;color:var(--muted);font-style:italic;}
+  table.tri{margin:0 auto;border-collapse:collapse;}
+  table.tri td{padding:1px 2px;text-align:center;font-size:11px;}
+  .pascalwrap.dim{opacity:.45;filter:grayscale(.5);}
+  .pascalnote{font-size:12.5px;color:var(--fsblue);background:color-mix(in srgb,var(--accent) 8%,#fff);
+              border-left:3px solid var(--accent);border-radius:6px;padding:6px 10px;margin:0 0 10px;}
+  button.preset{display:inline-block;background:var(--fsgold);color:#fff;border:1px solid var(--fsgold);border-radius:6px;padding:5px 11px;font-size:12px;margin:0 6px 6px 0;cursor:pointer;transition:background .15s,box-shadow .15s,transform .05s;font-family:inherit;font-weight:600;}
+  button.preset:hover{background:#9c781f;box-shadow:0 2px 6px rgba(0,0,0,.18);}
+  button.preset:focus{outline:none;box-shadow:0 0 0 3px rgba(180,140,40,.45);}
+  button.preset:active{transform:translateY(1px);}
+  canvas{width:100%;height:auto;display:block;}
+  .factrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .factrow .stat{flex:1 1 90px;text-align:center;}
+  @media(max-width:760px){
+    .wrap{grid-template-columns:1fr;}
+    .card.full{grid-column:auto;}
+  }
+</style>
+</head>
+<body data-chapter="5" data-part="II">
+<script src="../assets/site.js"></script>
+<header>
+  <h1>Chapter 5 · Combinatorics Calculator</h1>
+  <p>Pick n and k, then choose whether order matters and whether repetition is allowed. The right rule is selected for you.</p>
+</header>
+<div class="wrap">
+
+  <!-- ===== TOP GUIDANCE ===== -->
+  <div class="card full">
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>This chapter answers one question: <b>how many ways?</b> Decide two things and the right
+      formula appears below: (1) does <span class="gloss" tabindex="0" data-tip="If swapping two picks gives a genuinely different outcome (1st vs 2nd place), order matters → a variation. If the same group counts as one (a committee, a lottery line), order is ignored → a combination.">order</span>
+      matter, and (2) is <span class="gloss" tabindex="0" data-tip="Can the same object be chosen more than once? PIN digits can repeat (with repetition); lottery numbers cannot (without repetition).">repetition</span> allowed?</p>
+      <p><b>Try this:</b> click <b>Lottery 6/49</b>, then <b>Olympic podium 8→3</b>. Same n and k change?
+      Watch how the answer jumps when order starts to matter. Then read the <i>How the number is built</i>
+      box — it expands the formula into the actual product so the answer feels earned, not magic.</p>
+    </div>
+  </div>
+
+  <!-- ===== MAIN CALCULATOR ===== -->
+  <div class="card">
+    <h2>Choose &amp; arrange</h2>
+    <label>n (total objects)</label>
+    <input type="number" id="n" value="49" min="0" max="170" oninput="calc()">
+    <label>k (selected)</label>
+    <input type="number" id="k" value="6" min="0" max="170" oninput="calc()">
+    <div class="opts" style="margin-top:12px">
+      <div><b>Order:</b>
+        <label><input type="radio" name="ord" value="yes" onchange="calc()"> matters (variation)</label>
+        <label><input type="radio" name="ord" value="no" checked onchange="calc()"> ignored (combination)</label>
+      </div>
+      <div style="margin-top:6px"><b>Repetition:</b>
+        <label><input type="radio" name="rep" value="no" checked onchange="calc()"> without</label>
+        <label><input type="radio" name="rep" value="yes" onchange="calc()"> with</label>
+      </div>
+    </div>
+    <div class="warn" id="warn"></div>
+    <div class="result">
+      <div class="ruletag" id="ruletag"></div>
+      <div class="formula" id="formula"></div>
+      <div class="big" id="count"></div>
+      <div class="steps" id="steps"></div>
+    </div>
+    <div class="desc" id="desc"></div>
+  </div>
+
+  <!-- ===== PRESETS + 2x2 TABLE ===== -->
+  <div class="card">
+    <h2>Quick presets</h2>
+    <p class="desc" style="margin-bottom:0">
+      <button type="button" class="preset" onclick="preset(49,6,'no','no')">Lottery 6/49</button>
+      <button type="button" class="preset" onclick="preset(8,3,'yes','no')">Olympic podium 8→3</button>
+      <button type="button" class="preset" onclick="preset(5,5,'yes','no')">Order 5 books</button>
+      <button type="button" class="preset" onclick="preset(7,3,'no','no')">Skat trio 7→3</button>
+      <button type="button" class="preset" onclick="preset(10,3,'yes','yes')">PIN 3 digits</button>
+    </p>
+    <h2 style="margin-top:14px">The four cases (choosing k from n)</h2>
+    <table class="cases">
+      <tr><th></th><th>order matters<br><span class="bonus">(variation)</span></th><th>order ignored<br><span class="bonus">(combination)</span></th></tr>
+      <tr><td><b>no repeat</b></td><td id="cell-yn">\(n!/(n-k)!\)</td><td id="cell-nn">\(C(n,k)\)</td></tr>
+      <tr><td><b>with repeat</b></td><td id="cell-yy">\(n^k\) <span class="bonus">bonus*</span></td><td id="cell-ny">\(C(n+k-1,k)\) <span class="bonus">bonus*</span></td></tr>
+    </table>
+    <p class="bonus" style="margin:8px 0 0">*The two <b>with-repetition</b> cells (\(n^k\) and the
+      <span class="gloss" tabindex="0" data-tip="A multiset selection: order ignored but repeats allowed (e.g. 3 ice-cream scoops from 5 flavours). Counted by 'stars and bars': \(C(n+k-1,k)\).">multiset</span>
+      \(C(n+k-1,k)\)) are <b>beyond Schira's deck</b> — included for completeness, not examinable.
+      The exam uses only the two no-repeat cells: variation and combination.</p>
+    <p class="desc" style="margin-top:10px">Repetition = can the same object be picked again (PIN digits)?
+      Order = does a different arrangement count as a different outcome?</p>
+
+    <div class="selfcheck">
+      <p><b>Self-check.</b> A 4-digit bank PIN (digits 0–9, repeats allowed, order obviously matters).
+      Which of the four cells, and how many PINs?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Order matters <b>and</b> repetition allowed → the <b>\(n^k\)</b> cell (bonus).
+      With n = 10 digits and k = 4 slots: \(10^4=\) <b>10 000</b> PINs. (If repeats were forbidden it
+      would be the variation \(_{10}V_4 = 10\cdot 9\cdot 8\cdot 7 = 5040\).)</div>
+    </div>
+  </div>
+
+  <!-- ===== PERMUTATIONS WITH REPEATED ELEMENTS (multinomial) ===== -->
+  <div class="card full">
+    <h2>Permutations when not all elements are distinguishable</h2>
+    <div class="howto">
+      <h4>The fifth case</h4>
+      <p>The four-case table above chooses <b>k of n</b>. This is a different question: arrange
+      <b>all n</b> elements when some are <b>identical</b>. Swapping two identical elements does not make
+      a new arrangement, so the plain \(n!\) overcounts. Group the elements into m classes of equal items of
+      sizes \(n_1, n_2, \ldots, n_m\) (with \(n = n_1 + \ldots + n_m\)) and divide out each class's internal orderings:</p>
+      <p style="text-align:center">\[_nP_{n_1,\ldots,n_m} = \frac{n!}{n_1!\cdot n_2!\cdot\,\cdots\,\cdot n_m!}\]</p>
+    </div>
+    <label>Group sizes (the count of each repeated element, comma-separated)</label>
+    <input type="text" id="multi" value="2,2,1" oninput="calcMulti()" style="width:200px;padding:6px;border:1px solid #cdd4dd;border-radius:6px;font-size:15px;">
+    <div class="warn" id="multiwarn"></div>
+    <div class="result">
+      <div class="ruletag">Permutation (not all distinguishable)</div>
+      <div class="formula" id="multiformula"></div>
+      <div class="big" id="multicount"></div>
+      <div class="steps" id="multisteps"></div>
+    </div>
+    <p class="desc" style="margin-top:10px">Deck example \(\{a, a, b, b, c\}\): two a's, two b's, one c → group sizes
+      <b>2, 2, 1</b> → \(5!/(2!\cdot 2!\cdot 1!) = 120/4 =\) <b>30</b>. The word <b>MISSISSIPPI</b> (1 M, 4 I, 4 S, 2 P)
+      → \(11!/(1!\cdot 4!\cdot 4!\cdot 2!) =\) <b>34 650</b>.</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> How many distinguishable arrangements of the letters in <b>BANANA</b>
+      (3 A, 2 N, 1 B)?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">6 letters with groups 3, 2, 1 → \(6!/(3!\cdot 2!\cdot 1!) = 720/(6\cdot 2\cdot 1) = 720/12 =\) <b>60</b>.</div>
+    </div>
+  </div>
+
+  <!-- ===== HOW THE NUMBER IS BUILT (worked interpretation lives in main card; this card adds intuition) ===== -->
+  <div class="card full">
+    <h2>Variation vs combination — the one mistake to avoid</h2>
+    <div class="howto">
+      <h4>Notice</h4>
+      <p><b>Podium / ranking / password / order of finish → order matters → variation</b>
+      \(_nV_k = n!/(n-k)!\).<br>
+      <b>Committee / lottery line / hand of cards → order ignored → combination</b>
+      \(_nC_k = C(n,k) = n!/(k!(n-k)!)\).</p>
+      <p>They are linked: <b>\(_nV_k = k!\cdot{} _nC_k\)</b>. Each unordered group of k can be arranged in
+      <span class="gloss" tabindex="0" data-tip="\(k!\) is the number of orderings of k chosen items. Dividing the ordered count by \(k!\) collapses all those orderings into one unordered group.">k!</span>
+      orders, so if you accidentally use \(C(n,k)\) for a ranking you <b>undercount by a factor of \(k!\)</b>.</p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> 8 sprinters. (a) How many possible gold–silver–bronze podiums?
+      (b) How many ways to pick the 3 medal-winners if you ignore which medal each gets?
+      (c) What is the ratio (a)/(b), and why?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">(a) Order matters → variation \(_8V_3 = 8\cdot 7\cdot 6 =\) <b>336</b>.
+      (b) Order ignored → combination \(C(8,3) =\) <b>56</b>.
+      (c) \(336 / 56 =\) <b>\(6 = 3!\)</b> — each set of 3 winners can be ordered onto the three medals in
+      \(3! = 6\) ways, which is exactly the variation–combination link \(_nV_k = k!\cdot{} _nC_k\).</div>
+    </div>
+  </div>
+
+  <!-- ===== FACTORIAL GROWTH CANVAS ===== -->
+  <div class="card full">
+    <h2>Why counting blows up — factorial growth</h2>
+    <p class="desc" style="margin-top:0">\(n!\) is the number of permutations of n distinct objects
+      (\(_nP = n!\)). It explodes: \(5! = 120\) but \(10!\) is already over 3.6 million. The bars below use a
+      <b>log scale</b> on the height because a linear scale would make every bar but the last invisible.</p>
+    <canvas id="factCanvas" width="920" height="260" aria-label="Bar chart of factorial growth from 1! to 12! on a log scale"></canvas>
+    <div class="factrow">
+      <div class="stat"><div class="lab">\(5!\)</div><div class="val">120</div></div>
+      <div class="stat"><div class="lab">\(8!\)</div><div class="val">40 320</div></div>
+      <div class="stat"><div class="lab">\(10!\)</div><div class="val">3 628 800</div></div>
+      <div class="stat"><div class="lab">\(12!\)</div><div class="val">479 001 600</div></div>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Using the reduction rule \(n!/k! = n\cdot(n-1)\cdots(k+1)\), compute \(20!/18!\)
+      without a calculator.</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">All factors from 1 to 18 cancel, leaving \(20!/18! = 19\cdot 20 =\) <b>380</b>.
+      This is exactly why \(_nV_k = n!/(n-k)!\) is just the product of the top k factors \(n\cdot(n-1)\cdots(n-k+1)\).</div>
+    </div>
+  </div>
+
+  <!-- ===== PASCAL'S TRIANGLE ===== -->
+  <div class="card full">
+    <h2>Pascal's triangle — \(C(n,k)\) by addition
+      <span style="font-weight:400;font-size:12px;color:var(--muted)">(drawn for \(n \le 10\))</span></h2>
+    <div class="pascalnote" id="pascalnote"></div>
+    <div class="pascalwrap" id="pascalwrap">
+      <div id="pascal" style="overflow-x:auto"></div>
+    </div>
+    <p class="desc">Each entry is the sum of the two above it — Pascal's rule
+      <span class="gloss" tabindex="0" data-tip="\(C(n+1,k) = C(n,k-1) + C(n,k)\): the recursion that builds the triangle by simple addition, no factorials needed.">\(C(n+1,k) = C(n,k-1) + C(n,k)\)</span>.
+      Your current case is highlighted when it fits and you are computing a combination.</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Use Pascal's rule to get \(C(4,2)\) from row \(n = 3\) of the triangle
+      (row 3 is 1, 3, 3, 1).</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(C(4,2) = C(3,1) + C(3,2) = 3 + 3 =\) <b>6</b>. Check against the closed form:
+      \(C(4,2) = 4!/(2!\cdot 2!) = 24/4 = 6\). ✓</div>
+    </div>
+  </div>
+
+</div>
+<script>
+/* ---------- exact big-integer combinatorics ---------- */
+function fact(n){let r=1n;for(let i=2n;i<=BigInt(n);i++)r*=i;return r;}
+function comb(n,k){if(k<0||k>n)return 0n;k=Math.min(k,n-k);let num=1n,den=1n;for(let i=0;i<k;i++){num*=BigInt(n-i);den*=BigInt(i+1);}return num/den;}
+function vari(n,k){if(k<0||k>n)return 0n;let r=1n;for(let i=0;i<k;i++)r*=BigInt(n-i);return r;}
+function bpow(n,k){return BigInt(n)**BigInt(k);}
+function fmt(b){return b.toString().replace(/\B(?=(\d{3})+(?!\d))/g," ");}
+function getRadio(name){return document.querySelector(`input[name=${name}]:checked`).value;}
+
+/* Build the expanded "how the number is built" product, e.g. 8·7·6 for V(8,3).
+   For large k the full list would be unreadable, so abbreviate with "…". */
+function descendingProduct(n,k){
+  if(k<=0) return '1';
+  if(k>8) return `${n}·${n-1}·…·${n-k+1}`;
+  const parts=[];
+  for(let i=0;i<k;i++) parts.push(n-i);
+  return parts.join('·');
+}
+function ascendingProduct(k){
+  if(k<=0) return '1';
+  if(k>8) return `1·2·…·${k}`;
+  const parts=[];
+  for(let i=k;i>=1;i--) parts.push(i);
+  return parts.join('·');
+}
+
+function calc(){
+  const n=parseInt(document.getElementById('n').value);
+  const k=parseInt(document.getElementById('k').value);
+  const N=Number.isFinite(n)?n:0;
+  const K=Number.isFinite(k)?k:0;
+  const ord=getRadio('ord'), rep=getRadio('rep');
+  const needsKleN=(rep==='no');                 // only no-repeat rules require k ≤ n
+  const invalid = needsKleN && K>N;             // the only genuinely undefined situation here
+
+  let val,formula,desc,rule,steps,activeCell,isComb;
+
+  if(ord==='yes'&&rep==='no'){
+    rule='Variation (order matters, no repeats)';
+    activeCell='cell-yn'; isComb=false;
+    val=vari(N,K);
+    if(invalid){
+      formula='ₙVₖ = n!/(n−k)!  — undefined for k > n';
+      steps='You cannot make an <b>ordered selection without repeats</b> of more items than exist. Pick k ≤ n.';
+    }else{
+      formula=`ₙVₖ = n!/(n−k)! = V(${N},${K})`;
+      steps=`Fill k = ${K} ordered slots from n = ${N}: <b>${descendingProduct(N,K)} = ${fmt(val)}</b> ` +
+            `(the top ${K} factors of n!, since the rest cancel).` +
+            (K===N ? ` Here k = n, so this is a full <b>permutation</b>: ₙP = n! = ${fmt(val)}.` : '');
+    }
+    desc="Variation: ordered selection, no repeats (rankings, podiums, passwords without repeated symbols).";
+  }
+  else if(ord==='no'&&rep==='no'){
+    rule='Combination (order ignored, no repeats)';
+    activeCell='cell-nn'; isComb=true;
+    val=comb(N,K);
+    if(invalid){
+      formula='C(n,k) = n!/(k!(n−k)!)  — undefined for k > n';
+      steps='You cannot choose <b>more distinct items than exist</b>. Pick k ≤ n.';
+    }else{
+      formula=`C(n,k) = n!/(k!·(n−k)!) = ${N}! / (${K}!·${N-K}!)`;
+      const ordered=descendingProduct(N,K), divisor=ascendingProduct(K);
+      steps=`There are <b>${ordered}</b> ordered ways to pick ${K} of ${N}, but each group of ${K} can be ` +
+            `arranged in <b>${K}! = ${divisor}${K>1?' = '+fmt(fact(K)):''}</b> orders, so divide: ` +
+            `<b>${val>0n?fmt(val):0}</b>.`;
+    }
+    desc="Combination: order ignored, no repeats (committees, lottery lines, hands of cards).";
+  }
+  else if(ord==='yes'&&rep==='yes'){
+    rule='Ordered with repetition · bonus (not in Schira)';
+    activeCell='cell-yy'; isComb=false;
+    val=bpow(N,K);
+    formula=`nᵏ = ${N}^${K}`;
+    {
+      const prod = K<=0 ? '1'
+                 : K<=8 ? Array(K).fill(N).join('·')
+                 : `${N}·…·${N} (${K} factors)`;
+      steps=`k = ${K} independent stages, each with n = ${N} options → ` +
+            `${prod} = <b>${fmt(val)}</b>.`;
+    }
+    desc="Ordered with repetition (PIN codes; k independent stages each with n options). Bonus — not on the deck.";
+  }
+  else { // ord no, rep yes — multiset
+    rule='Multiset · bonus (not in Schira)';
+    activeCell='cell-ny'; isComb=false;
+    val=comb(N+K-1,K);
+    if(N<=0 && K>0){
+      formula='C(n+k−1,k)  — need at least one object type (n ≥ 1)';
+      steps='A multiset needs at least one flavour to choose from. Pick n ≥ 1.';
+    }else{
+      formula=`C(n+k−1,k) = C(${N+K-1},${K})`;
+      steps=`“Stars and bars”: arrange ${K} picks (stars) among ${N} flavours (using ${Math.max(N-1,0)} ` +
+            `dividers) → C(${N+K-1},${K}) = <b>${fmt(val)}</b>. Repeats allowed, order ignored.`;
+    }
+    desc="Multiset: order ignored, repetition allowed (scoops of ice-cream flavours). Bonus — not on the deck.";
+  }
+
+  /* warning line */
+  document.getElementById('warn').textContent =
+    (N<0||K<0) ? 'n and k must be 0 or more.'
+              : (invalid ? `For selection without repetition you need k ≤ n (you have k = ${K}, n = ${N}).` : '');
+
+  /* result block */
+  document.getElementById('ruletag').textContent=rule;
+  document.getElementById('formula').textContent=formula;
+  const countEl=document.getElementById('count');
+  if(invalid || (N<=0 && K>0 && ord==='no' && rep==='yes')){
+    countEl.textContent='—';
+    countEl.classList.add('zero');
+  }else{
+    countEl.textContent=fmt(val);
+    countEl.classList.toggle('zero', val===0n);
+  }
+  document.getElementById('steps').innerHTML=steps;
+  document.getElementById('desc').textContent=desc;
+
+  /* highlight the active cell in the 2×2 table */
+  ['cell-yn','cell-nn','cell-yy','cell-ny'].forEach(id=>
+    document.getElementById(id).classList.toggle('active', id===activeCell));
+
+  drawPascal(N,K,isComb,invalid);
+}
+
+/* ---------- Permutations with repeated elements (multinomial) ---------- */
+function calcMulti(){
+  const raw=document.getElementById('multi').value;
+  const groups=raw.split(',').map(s=>s.trim()).filter(s=>s!=='').map(s=>parseInt(s,10));
+  const warnEl=document.getElementById('multiwarn');
+  const fEl=document.getElementById('multiformula');
+  const cEl=document.getElementById('multicount');
+  const sEl=document.getElementById('multisteps');
+  if(groups.length===0 || groups.some(g=>!Number.isFinite(g)||g<1)){
+    warnEl.textContent='Enter one or more group sizes, each 1 or more (e.g. 2,2,1).';
+    fEl.textContent='ₙP = n! / (n₁!·…·nₘ!)';
+    cEl.textContent='—'; cEl.classList.add('zero');
+    sEl.innerHTML='';
+    return;
+  }
+  warnEl.textContent='';
+  const N=groups.reduce((a,b)=>a+b,0);
+  let den=1n; for(const g of groups) den*=fact(g);
+  const val=fact(N)/den;
+  fEl.textContent=`ₙP = ${N}! / (${groups.map(g=>g+'!').join('·')})`;
+  cEl.textContent=fmt(val); cEl.classList.toggle('zero', val===0n);
+  const denStr=groups.map(g=>fmt(fact(g))).join('·');
+  sEl.innerHTML=`Arrange all <b>n = ${N}</b> elements (${fmt(fact(N))} ways), then divide out the `+
+    `interchangeable orderings inside each group: ${groups.map(g=>g+'!').join('·')} = `+
+    `<b>${denStr}${groups.length>1?' = '+fmt(den):''}</b>, giving <b>${fmt(val)}</b>.`;
+}
+
+function preset(n,k,ord,rep){
+  document.getElementById('n').value=n;document.getElementById('k').value=k;
+  document.querySelector(`input[name=ord][value=${ord}]`).checked=true;
+  document.querySelector(`input[name=rep][value=${rep}]`).checked=true;calc();
+}
+
+/* ---------- Pascal's triangle (highlight only when relevant & in range) ---------- */
+function drawPascal(hn,hk,isComb,invalid){
+  const N=10;
+  const inRange = hn>=0 && hn<=N && hk>=0 && hk<=hn;
+  const noteEl=document.getElementById('pascalnote');
+  const wrap=document.getElementById('pascalwrap');
+
+  if(!isComb){
+    noteEl.innerHTML='You are currently computing a <b>different rule</b>, not a combination C(n,k). '+
+      'The triangle below illustrates combinations only — see the formula in the calculator for your answer.';
+    wrap.classList.add('dim');
+  }else if(invalid){
+    noteEl.innerHTML='Your case has <b>k &gt; n</b>, which has no combination — pick k ≤ n to see it highlighted.';
+    wrap.classList.remove('dim');
+  }else if(!inRange){
+    noteEl.innerHTML=`Your case <b>C(${hn},${hk})</b> is too large for this small triangle (it only goes to n = ${N}). `+
+      'The triangle just shows how small combinations are built by addition; your answer is computed in the calculator above.';
+    wrap.classList.remove('dim');
+  }else{
+    noteEl.innerHTML=`Highlighted: <b>C(${hn},${hk}) = ${fmt(comb(hn,hk))}</b> — found by adding the two entries just above it.`;
+    wrap.classList.remove('dim');
+  }
+
+  let html='<table class="tri">';
+  for(let n=0;n<=N;n++){html+='<tr>';
+    for(let pad=0;pad<N-n;pad++)html+='<td></td>';
+    for(let k=0;k<=n;k++){
+      const hot=(isComb && inRange && n===hn && k===hk);
+      const c=comb(n,k).toString();
+      html+=`<td colspan="2"><span style="display:inline-block;min-width:26px;padding:2px 4px;border-radius:5px;${hot?'background:var(--red);color:#fff;font-weight:700':'background:#eef1f5'}">${c}</span></td>`;
+    }
+    html+='</tr>';
+  }
+  html+='</table>';
+  document.getElementById('pascal').innerHTML=html;
+}
+
+/* ---------- Factorial-growth canvas (DPR-sharpened, log height) ---------- */
+const factCanvas=document.getElementById('factCanvas');
+const DESIGN={w:920,h:260};      // CSS-pixel design size used by all draw code
+function setupCanvas(cv,w,h){
+  const dpr=window.devicePixelRatio||1;
+  cv.width=Math.round(w*dpr);
+  cv.height=Math.round(h*dpr);
+  cv.style.height=h+'px';          // width is 100% via CSS; keep aspect via height
+  const ctx=cv.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0);   // reset before scaling (safe on resize)
+  ctx.scale(dpr,dpr);
+  return ctx;
+}
+function drawFactorials(){
+  const ctx=setupCanvas(factCanvas,DESIGN.w,DESIGN.h);
+  const W=DESIGN.w, H=DESIGN.h;
+  ctx.clearRect(0,0,W,H);
+  const maxN=12;
+  // factorials as Numbers (12! fits in a double exactly)
+  const vals=[];let f=1;for(let i=1;i<=maxN;i++){f*=i;vals.push(f);}
+  const padL=40,padR=16,padT=18,padB=34;
+  const plotW=W-padL-padR, plotH=H-padT-padB;
+  const logMax=Math.log10(vals[maxN-1]);            // log10(12!)
+  const barGap=8;
+  const barW=(plotW-barGap*(maxN-1))/maxN;
+  // axis baseline
+  ctx.strokeStyle='#cdd4dd';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(padL,padT+plotH);ctx.lineTo(padL+plotW,padT+plotH);ctx.stroke();
+  // y gridlines at powers of 10
+  ctx.fillStyle='#5a6573';ctx.font='10px -apple-system,Segoe UI,Arial,sans-serif';
+  ctx.textAlign='right';ctx.textBaseline='middle';
+  for(let e=0;e<=Math.ceil(logMax);e+=2){
+    const y=padT+plotH-(e/logMax)*plotH;
+    ctx.strokeStyle='#eef1f5';ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+plotW,y);ctx.stroke();
+    ctx.fillText('10'+sup(e),padL-6,y);
+  }
+  // bars
+  for(let i=0;i<maxN;i++){
+    const x=padL+i*(barW+barGap);
+    const h=(Math.log10(vals[i])/logMax)*plotH;
+    const y=padT+plotH-h;
+    ctx.fillStyle = (i+1===5||i+1===10) ? '#0e7c66' : '#003366';
+    ctx.fillRect(x,y,barW,h);
+    // x label
+    ctx.fillStyle='#5a6573';ctx.textAlign='center';ctx.textBaseline='top';
+    ctx.font='10px -apple-system,Segoe UI,Arial,sans-serif';
+    ctx.fillText((i+1)+'!',x+barW/2,padT+plotH+5);
+  }
+  // title note
+  ctx.fillStyle='#003366';ctx.textAlign='left';ctx.textBaseline='top';
+  ctx.font='600 11px -apple-system,Segoe UI,Arial,sans-serif';
+  ctx.fillText('height = log₁₀(n!)   ·   teal = 5! and 10!',padL,2);
+}
+function sup(e){const m={0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
+  return String(e).split('').map(d=>m[d]||d).join('');}
+
+let _rt;
+window.addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout(drawFactorials,120);});
+
+calc();
+calcMulti();
+drawFactorials();
+</script>
+</body>
+</html>

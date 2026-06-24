@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch.10 — Central Limit Theorem Simulator</title>
+<link rel="stylesheet" href="../assets/shared.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/contrib/auto-render.min.js"></script>
+<style>
+  *{box-sizing:border-box;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;}
+  .wrap{max-width:1000px;margin:18px auto;padding:0 18px;}
+  .card{margin-bottom:16px;}
+  h2{font-size:16px;color:var(--fsblue);margin:0 0 12px;}
+  h3{font-size:14px;color:var(--fsblue);margin:14px 0 6px;}
+  canvas{width:100%;height:auto;border:1px solid #e3e7ec;border-radius:8px;background:#fff;}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:10px;font-size:13px;}
+  button{border:1px solid var(--fsblue);background:#fff;color:var(--fsblue);padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;}
+  button.active{background:var(--fsblue);color:#fff;}
+  button.active:hover{background:#002952;}
+  .note{font-size:12px;color:#5a6573;line-height:1.5;margin-top:8px}
+  .cap{font-size:12px;color:#5a6573;line-height:1.5;margin:6px 0 0}
+  .dyn{font-size:12.5px;line-height:1.5;margin-top:8px;padding:8px 10px;border-radius:8px;background:#f4f6f9;border-left:3px solid var(--accent,#003366);}
+  .dyn.warn{background:#fdf3e7;border-left-color:#b48c28;}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  input[type=range]{width:160px;}
+  label.fld{display:inline-flex;flex-direction:column;font-size:12px;color:#5a6573;gap:3px;}
+  label.fld input{width:90px;padding:4px 6px;border:1px solid #cfd5dd;border-radius:6px;font-size:13px;}
+  .pill{display:inline-block;font-size:11px;background:#eef1f5;border:1px solid #dde2e8;border-radius:20px;padding:2px 9px;color:#3a4654;}
+  .res{font-weight:700;color:var(--fsblue);font-size:14px;}
+  @media(max-width:760px){.row{grid-template-columns:1fr;}.card.full{grid-column:auto;}}
+</style>
+</head>
+<body data-chapter="10" data-part="II">
+<script src="../assets/site.js"></script>
+<header>
+  <h1>Chapter 10 · Central Limit Theorem Simulator</h1>
+  <p>Pick ANY source distribution. Draw samples of size n, take their mean, repeat. The histogram of means becomes normal — no matter the source.</p>
+</header>
+<div class="wrap">
+
+  <!-- ===================== HOW-TO / GOAL ===================== -->
+  <div class="card">
+    <div class="howto">
+      <h4>What to try (3 steps)</h4>
+      <ol style="margin:6px 0 8px 18px;padding:0;font-size:13px;line-height:1.6">
+        <li><b>Pick a deliberately non-bell source</b> — try <b>Skewed</b> (lopsided) or <b>Bimodal</b> (two humps). Note its shape on the left.</li>
+        <li>Set <b>n = 2</b>, click <b>+2000</b>. The gold bars on the right are 2000 averages of 2 values. Already less wild than the source.</li>
+        <li>Now drag <b>n up to 30</b> and click <b>+2000</b> again. Watch the gold bars snap onto the red bell and <b>narrow</b> — that narrowing is
+            <span class="gloss" tabindex="0" data-tip="The standard deviation (spread) of the sample mean. Bigger n means smaller spread, so the bell gets taller and thinner.">\(\sigma/\sqrt{n}\)</span>.</li>
+      </ol>
+      <p style="margin:0;font-size:12.5px;color:#3a4654">
+        <b>Goal:</b> see that the average of <i>any</i> source distribution becomes bell-shaped (normal) as n grows — that is the
+        <span class="gloss" tabindex="0" data-tip="Central Limit Theorem: the standardized sum/mean of i.i.d. variables converges to \(N(0,1)\) as \(n\to\infty\), no matter the source distribution.">Central Limit Theorem</span>.
+      </p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> On the Skewed source draw 2000 at n=1 and read the <b>predicted \(\sigma/\sqrt{n}\)</b> shown on the means panel; then drag to n=25 and draw again (changing n starts a fresh experiment, so note the n=1 readout first). The center of the gold histogram barely moves, but its width shrinks. By roughly what factor does the width shrink going from n=1 to n=25, and which formula says so?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Width is the spread of the mean, \(\sigma/\sqrt{n}\). Going \(n=1\to25\) multiplies the spread by \(1/\sqrt{25}=\) <b>1/5</b> (five times narrower). The center stays at \(\mu\) because \(E(\bar{X}_n)=\mu\) for every n. Formula: \(V(\bar{X}_n)=\sigma^2/n\), so \(\mathrm{SD}(\bar{X}_n)=\sigma/\sqrt{n}\).</div>
+    </div>
+  </div>
+
+  <!-- ===================== CLT SIMULATOR ===================== -->
+  <div class="card">
+    <div class="controls">
+      <span><b>Source:</b></span>
+      <button id="b_uniform" class="active" onclick="setSrc('uniform')">Uniform</button>
+      <button id="b_skew" onclick="setSrc('skew')">Skewed</button>
+      <button id="b_bimodal" onclick="setSrc('bimodal')">Bimodal</button>
+      <button id="b_dice" onclick="setSrc('dice')">Dice</button>
+      <span style="margin-left:14px">sample size n = <b id="nv">5</b></span>
+      <input type="range" id="n" min="1" max="50" value="5">
+    </div>
+    <p class="cap">Each source is <b>deliberately NOT bell-shaped</b> — that is the whole point.
+      <span class="gloss" tabindex="0" data-tip="A flat distribution: every value in the range is equally likely.">Uniform</span> = flat,
+      <span class="gloss" tabindex="0" data-tip="Lopsided: a long tail on one side (here, to the right). Built from an exponential draw.">Skewed</span> = lopsided long tail,
+      <span class="gloss" tabindex="0" data-tip="Two separate humps / peaks instead of one.">Bimodal</span> = two humps,
+      <span class="gloss" tabindex="0" data-tip="A fair die: the values 1–6 are equally likely (discrete uniform).">Dice</span> = flat 1–6.
+      The CLT claim: the <i>average</i> of n of them still goes bell-shaped.</p>
+    <div class="row">
+      <div>
+        <h2>Source distribution (the population you sample from)</h2>
+        <canvas id="src" width="460" height="220"></canvas>
+        <p class="cap">This is the shape of a single value X — the histogram of ~20 000 raw draws.
+          <span class="gloss" tabindex="0" data-tip="Estimated population mean (\(\mu\)), the long-run average of one draw.">\(\hat{\mu}\)</span> and
+          <span class="gloss" tabindex="0" data-tip="Estimated population standard deviation (\(\sigma\)): how spread out one draw is.">\(\hat{\sigma}\)</span> are read off this source.</p>
+      </div>
+      <div>
+        <h2>Distribution of the sample mean <span class="gloss" tabindex="0" data-tip="\(\bar{X}_n\) = the average of your n drawn values, \((X_1+\dots+X_n)/n\). Each gold bar tally is one such average.">\(\bar{X}_n\)</span></h2>
+        <canvas id="means" width="460" height="220"></canvas>
+        <p class="cap"><b>Gold bars</b> = your sample means so far (<span class="gloss" tabindex="0" data-tip="Computed from the simulation runs you have accumulated.">observed</span>).
+          <b>Red curve</b> = <span class="gloss" tabindex="0" data-tip="The normal distribution the CLT predicts for the mean: centered at \(\mu\) with variance \(\sigma^2/n\).">\(N(\mu,\sigma^2/n)\)</span> the CLT
+          <span class="gloss" tabindex="0" data-tip="What the CLT formula says it should look like, regardless of how many runs you did.">predicts</span>.</p>
+      </div>
+    </div>
+    <div class="controls" style="margin-top:12px">
+      <button onclick="drawBatch(1)">+1 sample</button>
+      <button onclick="drawBatch(100)">+100</button>
+      <button onclick="drawBatch(2000)">+2000</button>
+      <button onclick="reset()">Reset</button>
+      <span id="stats" style="margin-left:10px;font-weight:600;color:var(--fsblue)"></span>
+    </div>
+    <p id="dyn" class="dyn"></p>
+    <p class="note">Red curve = the normal \(N(\mu,\sigma^2/n)\) the CLT predicts. As n grows the gold bars snap to the bell and tighten by the factor
+      <span class="gloss" tabindex="0" data-tip="Spread of the mean. Doubling precision needs 4 times the sample size, because \(\sqrt{4}=2\).">\(\sigma/\sqrt{n}\)</span>.</p>
+
+    <div class="selfcheck">
+      <p><b>Self-check.</b> You draw 2000 means at n=1 on the <b>Dice</b> source. The gold histogram shows 6 separate spikes at 1,2,…,6 and the red bell does <i>not</i> match. Is the tool broken? Why or why not?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Not broken. At n=1 the "mean of 1 value" <i>is</i> a single die value, so its distribution is exactly the discrete dice source — six spikes, not a bell. The CLT is an <b>\(n\to\infty\)</b> statement; it needs a bigger n to kick in. Raise n to ~10–30 and the spikes blur into the bell. The red curve is the correct \(N(\mu,\sigma^2/n)\) limit — at small n the data simply hasn't reached it yet.</div>
+    </div>
+  </div>
+
+  <!-- ===================== NORMAL APPROXIMATION / PROBABILITY MODE ===================== -->
+  <div class="card">
+    <h2>Normal approximation — compute a probability (CLT in action)</h2>
+    <p class="cap">Section 10.4 of the deck: once n is large, treat the sum
+      <span class="gloss" tabindex="0" data-tip="\(S_n=X_1+\dots+X_n\), the total of n draws. Mean \(n\mu\), variance \(n\sigma^2\).">\(S_n\)</span> (or mean \(\bar{X}_n\), or a binomial \(B_n\)) as normal and read the area off \(\Phi\).
+      This is the exam skill: <b>standardize, then look up \(\Phi\)</b>. Preloaded with the deck's BAföG clerk example.</p>
+    <div class="controls">
+      <button id="m_sum" class="active" onclick="setMode('sum')">Sum \(S_n\)</button>
+      <button id="m_mean" onclick="setMode('mean')">Mean \(\bar{X}_n\)</button>
+      <button id="m_binom" onclick="setMode('binom')">Binomial \(B_n\)</button>
+    </div>
+    <div class="controls" id="paramRow"></div>
+    <div class="controls" style="align-items:flex-end">
+      <label class="fld">\(a\) (lower)<input type="number" id="pa" value="-1e9"></label>
+      <label class="fld">\(b\) (upper)<input type="number" id="pb" value="480"></label>
+      <label class="fld" id="ccWrap" style="flex-direction:row;align-items:center;gap:6px">
+        <input type="checkbox" id="cc" style="width:auto"> continuity correction
+        <span class="gloss" tabindex="0" data-tip="For integer-valued (discrete) variables, shift the cut-points by \(\pm\tfrac12\) (the step size /2). Use it only for discrete variables like a binomial or a dice sum.">\((\pm\tfrac12)\)</span>
+      </label>
+    </div>
+    <div class="row">
+      <div>
+        <canvas id="prob" width="460" height="220"></canvas>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Result</h3>
+        <p id="probOut" class="cap" style="font-size:13px"></p>
+        <p class="cap"><span class="pill">\(\mu_Y\)</span> mean of \(Y\) &nbsp; <span class="pill">\(\sigma_Y\)</span> spread of \(Y\) &nbsp;
+          <span class="pill"><span class="gloss" tabindex="0" data-tip="\(\Phi\) (FSt) = the standard-normal CDF: the area to the left of \(z\) under the bell.">\(\Phi\)</span></span> normal table.</p>
+        <p class="cap">\(P(a\lt Y\le b)\approx\Phi\!\left(\frac{b-\mu_Y}{\sigma_Y}\right)-\Phi\!\left(\frac{a-\mu_Y}{\sigma_Y}\right)\). With continuity correction the cut-points become \(b+\tfrac12\) and \(a+\tfrac12\).</p>
+      </div>
+    </div>
+    <p class="note" id="ruleNote"></p>
+    <div class="selfcheck">
+      <p><b>Self-check (deck BAföG example).</b> Processing time \(\mu=35\) min, \(\sigma=18\) min. The clerk finishes more than 15 applications in 480 min iff \(S_{16}\le480\). Using the CLT, what is \(P(S_{16}\le480)\)?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(S_{16}\approx N(560,72^2)\): \(E(S_{16})=35\cdot16=\)<b>560</b>, \(\sigma=18\cdot\sqrt{16}=18\cdot4=\)<b>72</b>. Standardize: \(z=(480-560)/72=-1.11\). So \(P(S_{16}\le480)\approx\Phi(-1.11)=\)<b>0.1335</b> (about 13.4%). Set mode = Sum \(S_n\), n=16, \(\mu=35\), \(\sigma=18\), b=480 above to see it shaded. (The tool reads <b>0.1333</b> from the unrounded \(z=-1.111\); rounding \(z\) to \(-1.11\) first gives 0.1335 — both are correct.)</div>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check (De&nbsp;Moivre–Laplace).</b> A fair coin (\(p=0.5\)) is tossed n=100 times. Approximate \(P(B_{100}\le45)\) using the normal, <i>with</i> continuity correction.</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(B_{100}\approx N(np,npq)=N(50,25)\): \(\mu=100\cdot0.5=\)<b>50</b>, \(\sigma=\sqrt{100\cdot0.5\cdot0.5}=\sqrt{25}=\)<b>5</b>, and \(npq=25\gt9\) ✓. With correction \(z=(45+\tfrac12-50)/5=-0.90\), so \(P\approx\Phi(-0.90)=\)<b>0.1841</b> (≈18.4%). Without correction you would get \(\Phi(-1.00)=0.1587\) — the correction matters for discrete variables. Try mode = Binomial \(B_n\), n=100, p=0.5, b=45, tick continuity correction.</div>
+    </div>
+  </div>
+
+  <!-- ===================== LIMIT THEOREMS RECAP ===================== -->
+  <div class="card">
+    <h2>The three limit theorems (deck p.330) — one-line each</h2>
+    <p class="cap" style="font-size:13px;line-height:1.7">
+      <b>1. Law of large numbers (LLN):</b> the sample mean converges to the true mean,
+      <span class="gloss" tabindex="0" data-tip="As n grows, \(\bar{X}_n\) gets arbitrarily close to \(\mu\) in probability.">\(\bar{X}_n\to\mu\)</span>.
+      Bernoulli's special case: a relative frequency converges to its probability,
+      <span class="gloss" tabindex="0" data-tip="\(h_n\) = observed relative frequency; \(p\) = true probability.">\(h_n\to p\)</span>.<br>
+      <b>2. Fundamental theorem of statistics:</b> the whole empirical distribution converges to the true one,
+      <span class="gloss" tabindex="0" data-tip="\(H_n(x)\) = empirical CDF from the sample; \(F(x)\) = true CDF. The entire shape is recoverable, not just the mean.">\(H_n(x)\to F(x)\)</span>.<br>
+      <b>3. Central limit theorem (CLT):</b> the standardized mean converges to the standard normal,
+      <span class="gloss" tabindex="0" data-tip="\(Z_n=(\bar{X}_n-\mu)/(\sigma/\sqrt{n})\to N(0,1)\). FSt = standard-normal CDF.">\(Z_n\to N(0,1)\)</span> — the simulator above demonstrates this.
+    </p>
+    <div class="selfcheck">
+      <p><b>Self-check (gambler's fallacy).</b> Red has not come up on a fair roulette wheel for 8 spins. A friend says "red is overdue — bet red." Does the LLN support this?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">No. The LLN says <i>averages / relative frequencies stabilize</i> over many independent trials — it does <b>not</b> say past outcomes get "balanced out." Spins are independent and memoryless, so red's probability is still \(\tfrac12\) regardless of the last 8 results. Betting on an "overdue" outcome is the gambler's fallacy, not a rational strategy.</div>
+    </div>
+  </div>
+
+</div>
+<script>
+"use strict";
+const fsblue="#003366",fsgold="#b48c28",red="#961e1e";
+let src='uniform', means=[], srcMu, srcSig;
+
+/* ---------- devicePixelRatio-aware canvas setup ----------
+   Each canvas keeps its DESIGN size (CSS-pixel coordinate space) in dataset.
+   The backing store is design×dpr; ctx is scaled by dpr once (and on resize),
+   so ALL draw code can work in design coordinates and stay crisp. */
+function setupHiDPI(c){
+  const dpr=window.devicePixelRatio||1;
+  const dw=c.dataset.dw?+c.dataset.dw:c.width;
+  const dh=c.dataset.dh?+c.dataset.dh:c.height;
+  c.dataset.dw=dw; c.dataset.dh=dh;          // remember design size
+  c.width=Math.round(dw*dpr);
+  c.height=Math.round(dh*dpr);
+  c.style.width='100%';
+  c.style.height='auto';
+  const x=c.getContext('2d');
+  x.setTransform(dpr,0,0,dpr,0,0);           // 1 design unit = dpr device px
+  return x;
+}
+// design-space width/height helpers (NEVER read c.width/height for drawing)
+function DW(c){return +c.dataset.dw;}
+function DH(c){return +c.dataset.dh;}
+
+function sample1(){
+  if(src==='uniform')return Math.random()*10;
+  if(src==='skew'){let u=Math.random();return -Math.log(1-u)*2.2;} // exponential-ish
+  if(src==='bimodal')return Math.random()<0.5?Math.random()*2+1:Math.random()*2+7;
+  if(src==='dice')return Math.ceil(Math.random()*6);
+}
+function srcParams(){
+  let s=0,s2=0,N=50000;for(let i=0;i<N;i++){const v=sample1();s+=v;s2+=v*v;}
+  srcMu=s/N; srcSig=Math.sqrt(s2/N-srcMu*srcMu);
+}
+function setSrc(s){
+  src=s;
+  ['uniform','skew','bimodal','dice'].forEach(k=>document.getElementById('b_'+k).classList.toggle('active',k===s));
+  srcParams();          // source params depend only on src — compute here, not on every n change
+  reset();
+}
+// full reset: clears accumulated means and redraws everything
+function reset(){
+  document.getElementById('nv').textContent=document.getElementById('n').value;
+  means=[];
+  drawSource();
+  drawMeans();
+  document.getElementById('stats').textContent="";
+  updateDyn();
+}
+function curN(){return +document.getElementById('n').value;}
+
+function drawSource(){
+  const c=document.getElementById('src'),x=setupHiDPI(c);
+  const W=DW(c),H=DH(c),pad=30;
+  x.clearRect(0,0,W,H);
+  // skew has a long tail; widen its range and clamp the last bin so tail draws don't vanish
+  const bins=30,lo=0,hi=src==='dice'?7:(src==='skew'?22:10);const cnt=new Array(bins).fill(0);
+  const N=20000;
+  for(let i=0;i<N;i++){
+    const v=sample1();
+    let b=Math.floor((v-lo)/(hi-lo)*bins);
+    b=Math.min(bins-1,Math.max(0,b));   // clamp: tail piles into edge bin instead of disappearing
+    cnt[b]++;
+  }
+  const mx=Math.max(...cnt);const bw=(W-2*pad)/bins;
+  x.fillStyle=fsblue;
+  cnt.forEach((c2,i)=>{const h=c2/mx*(H-2*pad);x.fillRect(pad+i*bw,H-pad-h,bw-1,h);});
+  x.strokeStyle="#aab2bd";x.beginPath();x.moveTo(pad,H-pad);x.lineTo(W-pad,H-pad);x.stroke();
+  x.fillStyle="#5a6573";x.font="11px sans-serif";x.textAlign="left";
+  x.fillText("μ̂≈"+srcMu.toFixed(2)+"   σ̂≈"+srcSig.toFixed(2),pad,18);
+}
+
+// standard normal CDF (Phi) via Abramowitz-Stegun erf approximation
+function Phi(z){
+  const t=1/(1+0.2316419*Math.abs(z));
+  const d=0.3989422804014327*Math.exp(-z*z/2);
+  let p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+  return z>0?1-p:p;
+}
+
+function drawMeans(){
+  const c=document.getElementById('means'),x=setupHiDPI(c);
+  const W=DW(c),H=DH(c),pad=30;
+  x.clearRect(0,0,W,H);
+  const n=curN();
+  const predSig=srcSig/Math.sqrt(n);
+  const lo=srcMu-4*predSig, hi=srcMu+4*predSig;
+  const bins=40,cnt=new Array(bins).fill(0);
+  means.forEach(m=>{let b=Math.floor((m-lo)/(hi-lo)*bins);if(b>=0&&b<bins)cnt[b]++;});
+  const mx=Math.max(...cnt,1);const bw=(W-2*pad)/bins;
+  x.fillStyle=fsgold;
+  cnt.forEach((c2,i)=>{const h=c2/mx*(H-2*pad);x.fillRect(pad+i*bw,H-pad-h,bw-1,h);});
+
+  // predicted normal curve on the SAME count axis as the bars.
+  // At small n the CLT has not kicked in, so dim+dash the curve to signal "not matching yet".
+  if(means.length>5){
+    const small=n<5;
+    x.strokeStyle=small?"rgba(150,30,30,0.45)":red;
+    x.lineWidth=2;
+    if(small)x.setLineDash([5,4]); else x.setLineDash([]);
+    x.beginPath();
+    let first=true;
+    for(let i=0;i<bins;i++){
+      const bLo=lo+i*(hi-lo)/bins, bHi=lo+(i+1)*(hi-lo)/bins;
+      const predCount=(Phi((bHi-srcMu)/predSig)-Phi((bLo-srcMu)/predSig))*means.length;
+      const h=predCount/mx*(H-2*pad);
+      const px=pad+(i+0.5)*bw, yy=H-pad-h;
+      if(first){x.moveTo(px,yy);first=false;}else x.lineTo(px,yy);
+    }
+    x.stroke();x.lineWidth=1;x.setLineDash([]);
+  }
+  // axis + x ticks
+  x.strokeStyle="#aab2bd";x.beginPath();x.moveTo(pad,H-pad);x.lineTo(W-pad,H-pad);x.stroke();
+  x.fillStyle="#5a6573";x.font="10px sans-serif";x.textAlign="center";
+  const nTicks=5;
+  for(let t=0;t<=nTicks;t++){
+    const v=lo+(hi-lo)*t/nTicks, px=pad+(W-2*pad)*t/nTicks;
+    x.strokeStyle="#cfd5dd";x.beginPath();x.moveTo(px,H-pad);x.lineTo(px,H-pad+4);x.stroke();
+    x.fillText(v.toFixed(2),px,H-pad+15);
+  }
+  x.textAlign="left";
+  x.fillStyle="#5a6573";x.font="11px sans-serif";x.fillText("predicted σ/√n = "+predSig.toFixed(3),pad,18);
+  // color legend
+  x.font="11px sans-serif";
+  x.fillStyle=fsgold;x.fillRect(W-pad-118,9,12,8);
+  x.fillStyle="#5a6573";x.fillText("sample means",W-pad-102,17);
+  x.strokeStyle=red;x.lineWidth=2;x.beginPath();x.moveTo(W-pad-118,30);x.lineTo(W-pad-106,30);x.stroke();x.lineWidth=1;
+  x.fillStyle="#5a6573";x.fillText("predicted normal",W-pad-102,33);
+}
+
+// dynamic caption tied to n + means count
+function updateDyn(){
+  const el=document.getElementById('dyn');
+  const n=curN();
+  if(means.length===0){
+    el.className="dyn";
+    el.innerHTML="Click <b>+2000</b> to draw 2000 sample means at n="+n+". Then change n and draw again to watch the bell tighten.";
+    return;
+  }
+  if(n===1){
+    el.className="dyn warn";
+    el.innerHTML="<b>n=1.</b> The “mean of 1 value” is just one raw draw — so this panel is identical to the source on the left, <b>not</b> a bell. That's expected: the CLT needs a larger n. Drag n up and redraw.";
+  }else if(n<5){
+    el.className="dyn warn";
+    el.innerHTML="<b>n is tiny ("+n+").</b> The average barely smooths the source, so the gold bars are <b>not yet</b> bell-shaped and the red curve is dashed/faded to flag the mismatch. Increase n and watch the bars snap to the curve.";
+  }else if(n<15){
+    el.className="dyn";
+    el.innerHTML="<b>n="+n+".</b> Getting closer — the bars are starting to follow the red bell. Push n toward 30 for a clean match (rule of thumb: n&gt;30).";
+  }else{
+    el.className="dyn";
+    el.innerHTML="<b>n="+n+".</b> The gold bars now track the red N(μ, σ²/n) closely and the spread is σ/√n = "+(srcSig/Math.sqrt(n)).toFixed(3)+". The CLT has kicked in.";
+  }
+}
+
+function drawBatch(k){
+  const n=curN();
+  for(let i=0;i<k;i++){let s=0;for(let j=0;j<n;j++)s+=sample1();means.push(s/n);}
+  const m=means.reduce((a,b)=>a+b,0)/means.length;
+  const v=means.reduce((a,b)=>a+(b-m)**2,0)/means.length;
+  document.getElementById('stats').textContent=`${means.length} sample means · observed mean=${m.toFixed(3)}, sd=${Math.sqrt(v).toFixed(3)}`;
+  drawMeans();
+  updateDyn();
+}
+
+/* ---------- n slider: throttle + DO NOT silently wipe accumulated means ---------- */
+const nSlider=document.getElementById('n');
+let nThrottle=null, pendingN=null;
+nSlider.addEventListener('input',function(){
+  document.getElementById('nv').textContent=nSlider.value;   // label updates instantly
+  pendingN=nSlider.value;
+  if(nThrottle)return;                                        // throttle the heavy redraw
+  nThrottle=setTimeout(()=>{
+    nThrottle=null;
+    applyNChange();
+  },90);
+});
+nSlider.addEventListener('change',applyNChange);              // final value on release
+function applyNChange(){
+  // n changed: the OLD means were computed at a different n, so they no longer
+  // belong to this experiment. We clear them (a new n = new experiment) but WARN
+  // the user instead of silently wiping, then auto-redraw is up to the user.
+  const hadData=means.length>0;
+  means=[];
+  drawMeans();
+  document.getElementById('stats').textContent="";
+  const el=document.getElementById('dyn');
+  if(hadData){
+    el.className="dyn warn";
+    el.innerHTML="Changed to <b>n="+curN()+"</b> — a new sample size starts a fresh experiment, so the previous means were cleared. Click <b>+2000</b> to fill the bell at this n.";
+  }else{
+    updateDyn();
+  }
+}
+
+/* =================== NORMAL-APPROXIMATION PANEL =================== */
+let pmode='sum';
+function setMode(m){
+  pmode=m;
+  ['sum','mean','binom'].forEach(k=>document.getElementById('m_'+k).classList.toggle('active',k===m));
+  buildParamRow();
+  // sensible defaults per mode
+  if(m==='sum'){ setVal('pn',16);setVal('pmu',35);setVal('psig',18); setVal('pa',-1e9);setVal('pb',480); document.getElementById('cc').checked=false; }
+  if(m==='mean'){ setVal('pn',16);setVal('pmu',35);setVal('psig',18); setVal('pa',-1e9);setVal('pb',32); document.getElementById('cc').checked=false; }
+  if(m==='binom'){ setVal('pn',100);setVal('pp',0.5); setVal('pa',-1e9);setVal('pb',45); document.getElementById('cc').checked=true; }
+  // continuity correction only meaningful for discrete (binomial). Disable otherwise.
+  const ccWrap=document.getElementById('ccWrap');
+  if(m==='binom'){ ccWrap.style.opacity=1; document.getElementById('cc').disabled=false; }
+  else { ccWrap.style.opacity=.45; document.getElementById('cc').disabled=true; document.getElementById('cc').checked=false; }
+  drawProb();
+}
+function setVal(id,v){const e=document.getElementById(id);if(e)e.value=v;}
+function buildParamRow(){
+  const row=document.getElementById('paramRow');
+  if(pmode==='binom'){
+    row.innerHTML=
+      '<label class="fld">n (trials)<input type="number" id="pn" value="100" min="1" oninput="drawProb()"></label>'+
+      '<label class="fld">p (success prob)<input type="number" id="pp" value="0.5" step="0.05" min="0" max="1" oninput="drawProb()"></label>';
+  }else{
+    row.innerHTML=
+      '<label class="fld">n (sample size)<input type="number" id="pn" value="16" min="1" oninput="drawProb()"></label>'+
+      '<label class="fld">μ (mean of one X)<input type="number" id="pmu" value="35" oninput="drawProb()"></label>'+
+      '<label class="fld">σ (sd of one X)<input type="number" id="psig" value="18" min="0" oninput="drawProb()"></label>';
+  }
+}
+// returns {muY,sigY,label,discrete}
+function probParams(){
+  const n=Math.max(1,+document.getElementById('pn').value||1);
+  if(pmode==='binom'){
+    let p=+document.getElementById('pp').value; if(isNaN(p))p=0.5; p=Math.min(1,Math.max(0,p));
+    const q=1-p;
+    return {muY:n*p, sigY:Math.sqrt(Math.max(1e-9,n*p*q)), npq:n*p*q, label:'B'+sub(n), discrete:true};
+  }
+  const mu=+document.getElementById('pmu').value||0;
+  const sig=Math.max(1e-9,+document.getElementById('psig').value||1);
+  if(pmode==='sum') return {muY:n*mu, sigY:sig*Math.sqrt(n), label:'S'+sub(n), discrete:false, n:n};
+  return {muY:mu, sigY:sig/Math.sqrt(n), label:'X̄'+sub(n), discrete:false, n:n};
+}
+function sub(num){const map={'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉'};return (''+num).split('').map(d=>map[d]||d).join('');}
+
+function drawProb(){
+  const c=document.getElementById('prob'),x=setupHiDPI(c);
+  const W=DW(c),H=DH(c),pad=34;
+  x.clearRect(0,0,W,H);
+  const P=probParams();
+  const muY=P.muY, sigY=P.sigY;
+  let a=+document.getElementById('pa').value; if(isNaN(a))a=-1e9;
+  let b=+document.getElementById('pb').value; if(isNaN(b))b=muY;
+  // guard: ensure a<=b for sensible display (swap if needed)
+  let aa=Math.min(a,b), bb=Math.max(a,b);
+  const cc=(pmode==='binom' && document.getElementById('cc').checked);
+  const sk=cc?0.5:0;
+  // shaded x-range in DATA units, plotted over [muY-4sig, muY+4sig]
+  const loX=muY-4*sigY, hiX=muY+4*sigY;
+  const toPx=v=>pad+(v-loX)/(hiX-loX)*(W-2*pad);
+  // bell
+  const peak=1/(sigY*Math.sqrt(2*Math.PI));
+  const yOf=v=>{const dn=Math.exp(-((v-muY)**2)/(2*sigY*sigY))/(sigY*Math.sqrt(2*Math.PI));return H-pad-dn/peak*(H-2*pad-6);};
+  // shaded area first (clamped to plot)
+  const sLo=Math.max(loX, (aa<=-1e8? loX : aa+sk));
+  const sHi=Math.min(hiX, (bb>=1e8? hiX : bb+sk));
+  if(sHi>sLo){
+    x.fillStyle="rgba(180,140,40,0.28)";
+    x.beginPath();x.moveTo(toPx(sLo),H-pad);
+    const steps=120;
+    for(let i=0;i<=steps;i++){const v=sLo+(sHi-sLo)*i/steps;x.lineTo(toPx(v),yOf(v));}
+    x.lineTo(toPx(sHi),H-pad);x.closePath();x.fill();
+  }
+  // bell curve
+  x.strokeStyle=fsblue;x.lineWidth=2;x.beginPath();
+  const steps=200;
+  for(let i=0;i<=steps;i++){const v=loX+(hiX-loX)*i/steps;const px=toPx(v),py=yOf(v);if(i===0)x.moveTo(px,py);else x.lineTo(px,py);}
+  x.stroke();x.lineWidth=1;
+  // axis
+  x.strokeStyle="#aab2bd";x.beginPath();x.moveTo(pad,H-pad);x.lineTo(W-pad,H-pad);x.stroke();
+  // cut lines for a and b (use corrected cut-points if cc)
+  x.font="10px sans-serif";x.textAlign="center";
+  [[aa,'a'],[bb,'b']].forEach(([val,lab])=>{
+    if(Math.abs(val)>=1e8)return;
+    const cutv=val+sk;
+    if(cutv<loX||cutv>hiX)return;
+    const px=toPx(cutv);
+    x.strokeStyle=red;x.setLineDash([3,3]);x.beginPath();x.moveTo(px,H-pad);x.lineTo(px,yOf(cutv));x.stroke();x.setLineDash([]);
+    x.fillStyle=red;x.fillText(lab+(cc?(sk>=0?'+½':''):''),px,H-pad+13);
+  });
+  // x tick labels (mu-2sig, mu, mu+2sig)
+  x.fillStyle="#5a6573";x.textAlign="center";
+  [-2,0,2].forEach(k=>{const v=muY+k*sigY;x.fillText(v.toFixed(1),toPx(v),H-pad+25);});
+  x.textAlign="left";
+  x.fillStyle="#5a6573";x.font="11px sans-serif";
+  x.fillText(P.label+" ≈ N(μ_Y="+muY.toFixed(2)+", σ_Y="+sigY.toFixed(2)+")",pad,18);
+
+  // compute probability
+  const za=(aa<=-1e8)?-Infinity:(aa+sk-muY)/sigY;
+  const zb=(bb>=1e8)? Infinity:(bb+sk-muY)/sigY;
+  const Pa=(za===-Infinity)?0:Phi(za);
+  const Pb=(zb=== Infinity)?1:Phi(zb);
+  const prob=Math.max(0,Pb-Pa);
+
+  // text output
+  const out=document.getElementById('probOut');
+  const fa=(aa<=-1e8)?'−∞':aa;
+  const fb=(bb>=1e8)?'+∞':bb;
+  let html='P('+fa+' &lt; '+P.label+' ≤ '+fb+')';
+  if(cc)html+=' <span class="pill">+½ corrected</span>';
+  html+='<br>= Φ('+(zb===Infinity?'+∞':zb.toFixed(3))+') − Φ('+(za===-Infinity?'−∞':za.toFixed(3))+')';
+  html+='<br>= '+Pb.toFixed(4)+' − '+Pa.toFixed(4)+' = <span class="res">'+prob.toFixed(4)+'</span>';
+  out.innerHTML=html;
+
+  // rule-of-thumb note
+  const rn=document.getElementById('ruleNote');
+  if(pmode==='binom'){
+    const ok=P.npq>9;
+    rn.innerHTML='Binomial rule of thumb: the normal approximation is good when <b>npq &gt; 9</b>. Here npq = '+P.npq.toFixed(2)+
+      (ok?' — ✅ fine.':' — ⚠️ below 9, approximation is rough.')+' Use continuity correction (±½) for this discrete variable.';
+  }else{
+    const n=P.n;
+    rn.innerHTML='Rule of thumb: the normal approximation is generally good for <b>n &gt; 30</b>. Here n = '+n+
+      (n>30?' — ✅ fine.':' — ⚠️ small n: treat the result as approximate.')+' Sum and Mean mode treat Y as continuous, so the correction is off here — but it also applies to any integer-valued sum (e.g. a dice total), not just binomials.';
+  }
+}
+['pa','pb'].forEach(id=>document.getElementById(id).addEventListener('input',drawProb));
+document.getElementById('cc').addEventListener('change',drawProb);
+
+/* ---------- redraw all canvases on resize (re-apply dpr) ---------- */
+let rT=null;
+window.addEventListener('resize',()=>{
+  if(rT)return;
+  rT=setTimeout(()=>{rT=null;drawSource();drawMeans();drawProb();},120);
+});
+
+/* ---------- init ---------- */
+srcParams();
+buildParamRow();
+setMode('sum');
+reset();
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+\documentclass[11pt]{article}
+\input{../_template/preamble.tex}
+
+\title{\textcolor{fsblue}{\textbf{Chapter 13 — Statistical Testing}}\\[2pt]
+\large Frankfurt School · Statistics \& Probability · Study Guide}
+\author{Claude — personal tutor}\date{}
+\begin{document}
+\maketitle
+\hrule\vspace{4pt}
+\noindent\textit{Based on the course deck (Schira, ch.~15 \& 17). The finale: turn a sample into a
+\textbf{decision} about a hypothesis. Gauss test, $t$-test, $\chi^2$-test, and the correlation test.
+Every number recomputed in Python and checked against the deck.}
+\vspace{6pt}\hrule
+\tableofcontents\vspace{8pt}
+
+\section{Hypotheses, errors, procedure}
+\begin{formulabox}
+\textbf{Null} $H_0:\theta=\theta_0$ (held until the data overturn it); \textbf{alternative} $H_1$.
+One-sided: $H_0:\theta\le\theta_0$ vs $H_1:\theta>\theta_0$ (or $\ge$ / $<$). $H_0,H_1$ must be
+mutually exclusive.\\[4pt]
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & $H_0$ true & $H_0$ false\\\midrule
+retain $H_0$ & ok & \textbf{Type 2} ($\beta$)\\
+reject $H_0$ & \textbf{Type 1} ($\alpha$) & ok\\
+\bottomrule
+\end{tabular}\\[3pt]
+$\alpha=P(\text{reject }H_0\mid H_0\text{ true})=$ \textbf{significance level} (kept small: 0.05, 0.01).
+\end{formulabox}
+\begin{formulabox}
+\textbf{Procedure:} (1) state $H_0$ vs $H_1$; (2) compute test statistic $T(x_1,\dots,x_n)$;
+(3) find critical value(s) / rejection region $A$; (4) decide: $T\in A\Rightarrow$ reject $H_0$.
+\end{formulabox}
+\begin{mistake}
+A test never \emph{proves} $H_0$. ``Retain $H_0$'' means \emph{not enough evidence to reject} — not
+that $H_0$ is true. And $\alpha,\beta$ do \textbf{not} sum to 1 (they are conditional on different
+realities).
+\end{mistake}
+
+\section{Tests for the mean — Gauss \& $t$}
+\begin{formulabox}
+\textbf{Test statistic} $T=\dfrac{\bar x-\mu_0}{\sigma_{\bar X}}$ (or $\hat\sigma_{\bar X}$).
+\textbf{Gauss test} ($\sigma$ known, or large $n$): $T\sim N(0,1)$.
+\textbf{$t$-test} ($\sigma$ unknown, small $n$, normal pop.): $T\sim t_{n-1}$.\\[3pt]
+\begin{tabular}{@{}llll@{}}
+\toprule
+ & two-sided & upper-sided & lower-sided\\\midrule
+$H_0$ & $\mu=\mu_0$ & $\mu\le\mu_0$ & $\mu\ge\mu_0$\\
+crit.\ (Gauss) & $z_{[1-\alpha/2]}$ & $z_{[1-\alpha]}$ & $-z_{[1-\alpha]}$\\
+crit.\ ($t$) & $t_{n-1;[1-\alpha/2]}$ & $t_{n-1;[1-\alpha]}$ & $-t_{n-1;[1-\alpha]}$\\
+reject if & $|T|>k$ & $T>k$ & $T<k$\\
+\bottomrule
+\end{tabular}
+\end{formulabox}
+\begin{center}\includegraphics[width=0.95\linewidth]{figures/rejection_regions.pdf}\end{center}
+\begin{example}[Beer glasses — Gauss test]
+$\mu_0=0.4$, $n=50$, $\bar x=0.38$, $\sigma^2=0.0064$. $\sigma_{\bar X}=\sqrt{0.0064/50}=0.01131$,
+$T=\dfrac{0.38-0.4}{0.01131}=-1.77$.\\
+\textbf{Two-sided:} $k=z_{[0.975]}=1.96$; $|-1.77|\le1.96\Rightarrow$ \textbf{retain} $H_0$.\\
+\textbf{One-sided (lower, $H_0:\mu\ge0.4$):} $k=z_{[0.05]}=-1.645$; $-1.77<-1.645\Rightarrow$
+\textbf{reject} $H_0$! Same data, different question, different decision.
+\begin{center}\includegraphics[width=0.5\linewidth]{figures/beer_test.pdf}\end{center}
+\end{example}
+\begin{example}[Sales increase — $t$-test]
+$n=8$, $\bar x=25.8625$, $s^2=4.0548$. $\hat\sigma_X^2=\tfrac87\cdot4.0548=4.6341$,
+$\hat\sigma_{\bar X}=\sqrt{4.6341/8}=0.7611$. $T=\dfrac{25.8625-25}{0.7611}=1.1332$.
+$k=t_{7;[0.975]}=2.365$; $1.1332\le2.365\Rightarrow$ \textbf{retain} $H_0$.
+\end{example}
+
+\section{Test for the variance — $\chi^2$}
+\begin{formulabox}
+$H_0:\sigma^2=\sigma_0^2$. Test statistic $T=\dfrac{n s^2}{\sigma_0^2}\sim\chi^2_{n-1}$ (normal pop.).
+Reject (two-sided) if $T<\chi^2_{n-1;[\alpha/2]}$ or $T>\chi^2_{n-1;[1-\alpha/2]}$; upper-sided uses
+$\chi^2_{n-1;[1-\alpha]}$.
+\end{formulabox}
+\begin{example}[Fuel consumption $\sigma$]
+$n=30$, $s^2=0.1188$, claim $\sigma\le0.3$ so $\sigma_0^2=0.09$. Upper-sided
+$H_0:\sigma^2\le0.09$. $T=\dfrac{30\cdot0.1188}{0.09}=39.6$, $\chi^2_{29;[0.9]}=39.09$.
+$39.6>39.09\Rightarrow$ \textbf{reject} $H_0$ — the spread really is too large.
+\begin{center}\includegraphics[width=0.5\linewidth]{figures/chisq_test.pdf}\end{center}
+\end{example}
+
+\section{Test for the correlation coefficient}
+\begin{formulabox}
+$H_0:\rho_{XY}=0$ vs $H_1:\rho_{XY}\neq0$. Test statistic
+\[ T=\frac{r_{XY}\sqrt{n-2}}{\sqrt{1-r_{XY}^2}}\ \sim\ t_{n-2}. \]
+Reject if $|T|>t_{n-2;[1-\alpha/2]}$.
+\end{formulabox}
+\begin{example}[Income vs.\ vacation spending]
+$n=5$, regression $y=-255+0.054x$, $r=0.966137$.
+$T=\dfrac{0.966137\sqrt3}{\sqrt{1-0.966137^2}}=6.4853$, $t_{3;[0.975]}=3.182$.
+$6.4853>3.182\Rightarrow$ \textbf{reject} $H_0$: the linear relationship is significant (not chance) —
+even with only $n=5$.
+\begin{center}\includegraphics[width=0.46\linewidth]{figures/correlation_test.pdf}\end{center}
+\end{example}
+\begin{mistake}
+\textbf{Significance $\neq$ causality}, and $\neq$ ``large effect''. A tiny correlation can be
+``significant'' with huge $n$; a real effect can be ``insignificant'' with tiny $n$. Report context and
+effect size, not just the verdict.
+\end{mistake}
+
+\section*{The whole course in one breath}
+\begin{enumerate}[nosep]
+  \item \textbf{Describe} data (Ch.~1--4): location, spread, association, regression.
+  \item \textbf{Model} uncertainty (Ch.~5--10): probability, random variables, distributions, CLT.
+  \item \textbf{Infer} (Ch.~11--13): estimate parameters, build confidence intervals, test hypotheses.
+\end{enumerate}
+Goal: make informed decisions from data despite uncertainty.
+
+\section*{Chapter 13 — mastery checklist}
+\addcontentsline{toc}{section}{Mastery checklist}
+\begin{enumerate}[nosep]
+  \item Set up $H_0$/$H_1$ (one- vs two-sided); name Type 1/2 errors and $\alpha$.
+  \item Run the 4-step procedure: statistic $\to$ critical value $\to$ decision.
+  \item Gauss test ($\sigma$ known / large $n$) vs $t$-test ($\sigma$ unknown, small $n$, normal pop.).
+  \item Pick the right critical value from the two-/one-sided table.
+  \item $\chi^2$-test for a variance via $T=ns^2/\sigma_0^2$.
+  \item $t$-test for $\rho=0$ via $T=r\sqrt{n-2}/\sqrt{1-r^2}$.
+  \item Remember: retain $\neq$ prove; significance $\neq$ causality.
+\end{enumerate}
+\end{document}

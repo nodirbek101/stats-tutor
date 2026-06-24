@@ -1,0 +1,127 @@
+\documentclass[11pt]{article}
+\input{../_template/preamble.tex}
+
+\title{\textcolor{fsblue}{\textbf{Chapter 12 — Interval Estimators}}\\[2pt]
+\large Frankfurt School · Statistics \& Probability · Study Guide}
+\author{Claude — personal tutor}\date{}
+\begin{document}
+\maketitle
+\hrule\vspace{4pt}
+\noindent\textit{Based on the course deck (Schira, ch.~14). A point estimate is one number; a
+\textbf{confidence interval} attaches a reliability to it. We meet the $\chi^2$ and Student-$t$
+distributions and build CIs for $\mu$ (large \& small samples) and for $\sigma^2$. Every number
+recomputed in Python and checked against the deck's tables.}
+\vspace{6pt}\hrule
+\tableofcontents\vspace{8pt}
+
+\section{Sampling distribution of the mean}
+\begin{formulabox}
+For a sample of size $n$ from a population with mean $\mu$, variance $\sigma^2$:
+\[ E(\bar X)=\mu,\quad \sigma_{\bar X}=\frac{\sigma}{\sqrt n},\quad
+\frac{\bar X-\mu}{\sigma/\sqrt n}\ \dot\sim\ N(0,1)\ \text{(CLT, large }n). \]
+Symmetric-interval tool: $D(z)=P(-z<Z\le z)=2\Phi(z)-1$.
+\end{formulabox}
+\begin{example}[Audimax heights: $N=800,\mu=183,\sigma=10,n=25$]
+$\sigma_{\bar X}=10/\sqrt{25}=2$.\\
+\textbf{Q1 (given interval):} $P(182<\bar X\le184)=D(\tfrac12)=2\Phi(0.5)-1=0.3830$.\\
+\textbf{Q2 (given prob.\ 0.9):} need $D(z)=0.9\Rightarrow\Phi(z)=0.95\Rightarrow z=1.645$:
+$183\pm1.645\cdot2=[179.71,\,186.29]$.
+\end{example}
+
+\section{Confidence intervals for $\mu$ (large samples)}
+\begin{formulabox}
+\textbf{Inference} (sample $\to$ population): $P(\bar X-z\sigma_{\bar X}<\mu\le\bar X+z\sigma_{\bar X})\approx1-\alpha$. With the realized $\bar x$:
+\[ \mathrm{CI}(\mu,1-\alpha)=[\,\bar x-z\,\sigma_{\bar X},\ \bar x+z\,\sigma_{\bar X}\,],\qquad z=z_{[1-\alpha/2]}. \]
+$1-\alpha$ = \textbf{confidence level}; $\alpha$ = error/significance level.\\
+\textbf{Unknown $\sigma$:} estimate it — $\hat\sigma^2=\tfrac{n}{n-1}s^2$, so
+$\hat\sigma_{\bar X}=\dfrac{\hat\sigma}{\sqrt n}=\dfrac{s}{\sqrt{n-1}}$.
+\end{formulabox}
+\begin{intuition}
+$z=z_{[1-\alpha/2]}$ because we split the error $\alpha$ into two tails of $\alpha/2$. For $90\%$:
+$z_{[0.95]}=1.645$; $95\%$: $z_{[0.975]}=1.96$; $99\%$: $z_{[0.995]}=2.576$.
+\end{intuition}
+\begin{example}[Rent index: $n=50,\bar x=8.30,s=2.07$]
+$\hat\sigma=\sqrt{\tfrac{50}{49}}\cdot2.07=2.10$.\\
+\textbf{Spread of \emph{rents} $X$ (middle 2/3):} $z=0.97$, $[8.30\pm0.97\cdot2.10]=[6.26,\,10.34]$.\\
+\textbf{CI for the \emph{mean} $\mu$ at $0.9$:} $\hat\sigma_{\bar X}=2.10/\sqrt{50}=0.29$, $z=1.645$:
+$[8.30\pm1.645\cdot0.29]=[7.82,\,8.78]$.
+\end{example}
+\begin{mistake}
+Confusing the two questions: the spread of \emph{individual} values uses $\hat\sigma$; the CI for the
+\emph{mean} uses $\hat\sigma_{\bar X}=\hat\sigma/\sqrt n$ (much narrower). Mixing them is the classic
+error here.
+\begin{center}\includegraphics[width=0.5\linewidth]{figures/ci_coverage.pdf}\end{center}
+\end{mistake}
+
+\section{The $\chi^2$ and Student-$t$ distributions}
+\begin{formulabox}
+\textbf{Chi-square:} if $Z_1,\dots,Z_n\sim N(0,1)$ i.i.d., then $\chi^2_n=\sum Z_i^2$ is
+$\chi^2$ with $n$ df. $E(\chi^2_n)=n$, $V(\chi^2_n)=2n$; support $(0,\infty)$, right-skewed.\\
+\textbf{Student-$t$:} $T_n=\dfrac{Z}{\sqrt{\chi^2_n/n}}$, $E(T_n)=0$, $V(T_n)=\tfrac{n}{n-2}>1$ ($n>2$).
+Bell-shaped but heavier-tailed; $\to N(0,1)$ as $n\to\infty$.
+\end{formulabox}
+\begin{center}
+\includegraphics[width=0.48\linewidth]{figures/chisquare.pdf}\hfill
+\includegraphics[width=0.48\linewidth]{figures/t_vs_normal.pdf}
+\end{center}
+
+\section{Confidence interval for $\mu$ (small samples, normal population)}
+\begin{formulabox}
+If the population is normal, then $T_{n-1}=\dfrac{\bar X-\mu}{\hat\sigma_{\bar X}}$ is \emph{exactly}
+Student-$t$ with $n-1$ df, so
+\[ \mathrm{CI}(\mu,1-\alpha)=[\,\bar x-t_{n-1}\hat\sigma_{\bar X},\ \bar x+t_{n-1}\hat\sigma_{\bar X}\,],
+\quad t_{n-1}=t_{n-1;[1-\alpha/2]}. \]
+\end{formulabox}
+\begin{example}[Alumni income: $n=25,\bar x=42720,s=6256$, normal]
+$\hat\sigma=\sqrt{\tfrac{25}{24}}\cdot6256=6385$, $\hat\sigma_{\bar X}=6385/\sqrt{25}=1277$.
+$t_{24;[0.975]}=2.064$, so
+$\mathrm{CI}=42720\pm2.064\cdot1277=[40\,084,\,45\,355]$.
+\begin{center}\includegraphics[width=0.5\linewidth]{figures/alumni_ci.pdf}\end{center}
+\end{example}
+\begin{mistake}
+Using $t$ without a (roughly) \textbf{normal population}. The $t$-interval's exactness relies on
+normality; for non-normal small samples neither $z$ nor $t$ is justified. Also: use $t$ (not $z$) when
+$\sigma$ is unknown and $n$ is small.
+\end{mistake}
+
+\section{Confidence interval for $\sigma^2$ (small samples, normal population)}
+\begin{formulabox}
+If the population is normal, $\dfrac{nS^2}{\sigma^2}=\chi^2_{n-1}$, hence
+\[ \mathrm{CI}(\sigma^2,1-\alpha)=\left[\frac{n s^2}{\chi^2_{\text{upper}}},\ \frac{n s^2}{\chi^2_{\text{lower}}}\right],
+\quad \chi^2_{\text{lower}}=\chi^2_{n-1;[\alpha/2]},\ \chi^2_{\text{upper}}=\chi^2_{n-1;[1-\alpha/2]}. \]
+\end{formulabox}
+\begin{example}[$n=30,\ s^2=225$, normal, $95\%$]
+$\hat\sigma^2=\tfrac{30}{29}\cdot225=232.76$. From the table $\chi^2_{29;[0.025]}=16.047$,
+$\chi^2_{29;[0.975]}=45.722$:
+\[ \mathrm{CI}=\Big[\tfrac{30\cdot225}{45.722},\ \tfrac{30\cdot225}{16.047}\Big]=[147.6,\,420.6]. \]
+Note the interval is \emph{asymmetric} (the $\chi^2$ is skewed) — bigger $\chi^2$ in the denominator
+gives the lower bound.
+\end{example}
+
+\section{Master summary — which interval?}
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Situation & Distribution & CI for $\mu$\\\midrule
+Large $n$, $\sigma$ known & $z$ & $\bar x\pm z\,\sigma_{\bar X}$\\
+Large $n$, $\sigma$ unknown & $z$ (with $\hat\sigma$) & $\bar x\pm z\,\hat\sigma_{\bar X}$\\
+Small $n$, normal pop., $\sigma$ known & $z$ & $\bar x\pm z\,\sigma_{\bar X}$\\
+Small $n$, normal pop., $\sigma$ unknown & $t_{n-1}$ & $\bar x\pm t_{n-1}\,\hat\sigma_{\bar X}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Three ``variances''}: sample $s^2=\tfrac1n\sum(x_j-\bar x)^2$; estimated population
+$\hat\sigma^2=\tfrac{n}{n-1}s^2$; of the mean $\hat\sigma_{\bar X}^2=\hat\sigma^2/n$.
+
+\section*{Chapter 12 — mastery checklist}
+\addcontentsline{toc}{section}{Mastery checklist}
+\begin{enumerate}[nosep]
+  \item Use $\sigma_{\bar X}=\sigma/\sqrt n$ and $D(z)=2\Phi(z)-1$ for direct probability questions.
+  \item Build a large-sample CI for $\mu$ with $z_{[1-\alpha/2]}$ (known/unknown $\sigma$).
+  \item Distinguish spread of $X$ (use $\hat\sigma$) from CI for $\mu$ (use $\hat\sigma_{\bar X}$).
+  \item Know $\chi^2$ ($E=n,V=2n$) and $t$ ($E=0,V=\tfrac{n}{n-2}$, heavy tails) and their definitions.
+  \item Small-sample CI for $\mu$ with $t_{n-1}$ (normal population, $\sigma$ unknown).
+  \item Small-sample CI for $\sigma^2$ with $\chi^2_{n-1}$ (asymmetric).
+  \item Pick the right row of the master summary table.
+\end{enumerate}
+\end{document}

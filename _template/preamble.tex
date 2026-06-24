@@ -1,0 +1,47 @@
+% Shared preamble for Claude's Statistics teaching documents
+% Frankfurt School — Statistics & Probability (Schira-based course)
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=fsblue,urlcolor=fsblue,citecolor=fsblue}
+
+% Frankfurt School palette
+\definecolor{fsblue}{RGB}{0,51,102}
+\definecolor{fsgold}{RGB}{180,140,40}
+\definecolor{softgrey}{RGB}{245,246,248}
+\definecolor{mistakered}{RGB}{150,30,30}
+\definecolor{intuitiongreen}{RGB}{20,90,50}
+
+% ---- Pedagogy boxes: intuition / formula / example / mistake / self-check ----
+\newtcolorbox{intuition}{colback=intuitiongreen!6,colframe=intuitiongreen,
+  fonttitle=\bfseries,title=Intuition,breakable,boxrule=0.6pt,arc=2pt}
+\newtcolorbox{formulabox}{colback=fsblue!5,colframe=fsblue,
+  fonttitle=\bfseries,title=Formula,breakable,boxrule=0.6pt,arc=2pt}
+\newtcolorbox{example}{colback=softgrey,colframe=fsgold!90!black,
+  fonttitle=\bfseries,title=Worked Example,breakable,boxrule=0.6pt,arc=2pt}
+\newtcolorbox{mistake}{colback=mistakered!5,colframe=mistakered,
+  fonttitle=\bfseries,title=Common Mistake,breakable,boxrule=0.6pt,arc=2pt}
+\newtcolorbox{selfcheck}{colback=fsgold!8,colframe=fsgold!80!black,
+  fonttitle=\bfseries,title=Self-Check,breakable,boxrule=0.6pt,arc=2pt}
+
+% Hidden answer: light-grey text on the page (highlight/select to read), keeps PDF clean
+\newcommand{\hiddenanswer}[1]{%
+  \par\smallskip\noindent\textit{Answer (select the text to reveal):}\par
+  \colorbox{white}{\textcolor{white}{\parbox{0.95\linewidth}{#1}}}\par}
+
+\newtheorem*{definition*}{Definition}
+
+% Handy stats shortcuts
+\newcommand{\relF}{\operatorname{relF}}
+\newcommand{\absF}{\operatorname{absF}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\R}{\mathbb{R}}

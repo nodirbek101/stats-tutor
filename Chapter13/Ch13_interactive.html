@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch.13 — Hypothesis Test Lab</title>
+<link rel="stylesheet" href="../assets/shared.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/contrib/auto-render.min.js"></script>
+<style>
+  *{box-sizing:border-box;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;}
+  .wrap{max-width:1040px;margin:18px auto;padding:0 18px;display:grid;grid-template-columns:1fr 1.2fr;gap:16px;}
+  .card.full{grid-column:1 / -1;}
+  h2{font-size:16px;color:var(--fsblue);margin:0 0 12px;}
+  h3{font-size:14px;color:var(--fsblue);margin:14px 0 6px;}
+  label{font-size:13px;color:#5a6573;display:block;margin:9px 0 2px;}
+  input[type=number]{width:108px;padding:6px;border:1px solid #cdd4dd;border-radius:6px;}
+  input[type=text]{width:100%;padding:6px;border:1px solid #cdd4dd;border-radius:6px;}
+  select{padding:6px;border:1px solid #cdd4dd;border-radius:6px;width:100%;}
+  canvas{width:100%;height:auto;border:1px solid #e3e7ec;border-radius:8px;background:#fff;}
+  .verdict{font-size:22px;font-weight:800;text-align:center;padding:12px;border-radius:10px;margin-top:10px;}
+  .reject{background:#fbeaea;color:var(--red);} .retain{background:#e6f4ec;color:var(--green);}
+  .detail{font-size:13px;color:#5a6573;margin-top:8px;line-height:1.6}
+  .detail .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+  button{border:1px solid var(--fsblue);background:#fff;color:var(--fsblue);padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;margin-right:6px;margin-bottom:4px;}
+  button:hover{background:#f3f6fb;}
+  .modebar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;}
+  .modebar button.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .hint{font-size:11.5px;color:#7a8493;margin:2px 0 0;line-height:1.4;}
+  .msg{font-size:12.5px;color:var(--fsblue);background:#eef3f9;border:1px solid #d4e0ee;border-radius:8px;padding:8px 10px;margin-top:10px;line-height:1.5;}
+  .caveat{font-size:12px;color:#6b5a00;background:#fff8e6;border:1px solid #efe0a8;border-radius:8px;padding:7px 10px;margin-top:8px;line-height:1.5;}
+  .pane{display:none;} .pane.on{display:block;}
+  label.disabled{opacity:.5;}
+  @media(max-width:760px){
+    .wrap{grid-template-columns:1fr;}
+    .card.full{grid-column:auto;}
+  }
+</style>
+</head>
+<body data-chapter="13" data-part="III">
+<script src="../assets/site.js"></script>
+<header>
+  <h1>Chapter 13 · Hypothesis Test Lab</h1>
+  <p>Turn a sample into a <b>decision</b> about a hypothesis. Four one-sample tests: the mean (Gauss / t), the variance (\(\chi^2\)), and the correlation coefficient.</p>
+</header>
+<div class="wrap">
+
+  <!-- ===== Top guidance ===== -->
+  <div class="card full howto">
+    <h4>What to try</h4>
+    <p><b>1.</b> Click <b>Sales t-test</b>, then raise \(\alpha\) to 0.10 (the most lenient ordinary level) — does it ever <b>REJECT</b>? (It does not: see the self-check below.)
+    <b>2.</b> Click <b>Beer Gauss</b>; it <b>retains</b> two-sided, then switch <i>Test type</i> to <b>Lower</b> and watch it flip to <b>reject</b> — same data, different question.
+    <b>3.</b> Switch the test mode (top buttons) to the <b>\(\chi^2\) variance</b> test (Fuel) and the <b>Correlation</b> test (Income vs vacation) to drill all four chapter tests.</p>
+    <p style="font-size:12.5px;color:#7a8493">The blue curve is the distribution of the test statistic <b>under \(H_0\)</b>; the red tails are the rejection region (total area <span class="gloss" tabindex="0" data-tip="significance level: the probability of rejecting a TRUE \(H_0\) — a Type-1 error. Kept small, e.g. 0.05 or 0.01.">\(\alpha\)</span>). The green line is your observed statistic — if it lands in red, the gap is too big to be chance, so you reject \(H_0\).</p>
+  </div>
+
+  <!-- ===== Inputs ===== -->
+  <div class="card">
+    <h2>Inputs</h2>
+    <div class="modebar">
+      <button id="m_mean" class="active" onclick="setMode('mean')">Mean (Gauss / t)</button>
+      <button id="m_var" onclick="setMode('var')">Variance (\(\chi^2\))</button>
+      <button id="m_cor" onclick="setMode('cor')">Correlation (\(\rho\))</button>
+    </div>
+
+    <!-- ---- MEAN pane ---- -->
+    <div class="pane on" id="pane_mean">
+      <label id="dataLab">Sample data (comma-separated)</label>
+      <input type="text" id="data" value="26.5,22.5,25.9,25.2,25.4,24.0,28.2,29.2">
+      <p class="hint" id="dataHint"></p>
+      <label>Hypothesized mean
+        <span class="gloss" tabindex="0" data-tip="the value of the mean assumed under the null hypothesis \(H_0\).">\(\mu_0\)</span>
+        <input type="number" id="mu0" value="25" oninput="run()"></label>
+      <label>\(\sigma\) known?
+        <select id="known" onchange="run()">
+          <option value="no">No → t-test (small n) / z (large n)</option>
+          <option value="yes">Yes → Gauss (z) test</option>
+        </select>
+      </label>
+      <p class="hint">Rule of thumb: use the <b>t</b>-distribution if \(n\lt30\), the standard normal <b>z</b> if \(n\ge30\) (or whenever \(\sigma\) is known).</p>
+      <label id="sigmaLab">Population
+        <span class="gloss" tabindex="0" data-tip="the TRUE population standard deviation. On the Gauss path you supply it; on the t-path it is estimated from the sample as \(\hat{\sigma}\).">\(\sigma\)</span>
+        = <input type="number" id="sigma" value="0.08" oninput="run()"></label>
+      <label>Test type <select id="side" onchange="run()">
+        <option value="two">Two-sided: μ ≠ μ₀</option>
+        <option value="upper">Upper: μ &gt; μ₀</option>
+        <option value="lower">Lower: μ &lt; μ₀</option></select></label>
+      <p class="hint">The menu names the alternative \(H_1\) you suspect; \(H_0\) is its complement (shown in the result below).</p>
+      <label>Significance \(\alpha\) <select id="alpha" onchange="run()">
+        <option>0.10</option><option selected>0.05</option><option>0.01</option></select></label>
+      <div style="margin-top:10px">
+        <button onclick="loadSales()">Sales t-test</button>
+        <button onclick="loadBeer()">Beer Gauss</button>
+      </div>
+    </div>
+
+    <!-- ---- VARIANCE pane ---- -->
+    <div class="pane" id="pane_var">
+      <p class="hint">Tests whether the population variance equals a claimed value.
+        Statistic <b class="mono">\(T = n\cdot s^2 / \sigma_0^2 \sim \chi^2_{n-1}\)</b>, where
+        <span class="gloss" tabindex="0" data-tip="the sample variance with divisor n (the deck's convention): \(s^2 = \tfrac{1}{n}\sum(x_j-\bar{x})^2\). Using n−1 instead would change T.">\(s^2\)</span>
+        is the sample variance and <span class="gloss" tabindex="0" data-tip="the variance claimed under \(H_0\) (e.g. if the claim is \(\sigma\le0.3\) then \(\sigma_0^2 = 0.09\)).">\(\sigma_0^2\)</span> is the variance under \(H_0\).</p>
+      <label>Enter as
+        <select id="varInput" onchange="run()">
+          <option value="data">Raw sample data</option>
+          <option value="summary">Summary (n and s²)</option>
+        </select></label>
+      <div id="varDataRow">
+        <label>Sample data (comma-separated)</label>
+        <input type="text" id="vdata" value="0.10,0.55,0.20,0.62,0.05,0.48,0.30,0.70">
+        <p class="hint">\(s^2\) is computed with divisor <b>n</b> (deck convention).</p>
+      </div>
+      <div id="varSummaryRow" style="display:none">
+        <label>Sample size n <input type="number" id="vn" value="30" min="2" oninput="run()"></label>
+        <label>Sample variance \(s^2\) (divisor n) <input type="number" id="vs2" value="0.1188" step="0.0001" oninput="run()"></label>
+      </div>
+      <label>Claimed \(\sigma_0\) <input type="number" id="vsig0" value="0.3" step="0.01" oninput="run()"></label>
+      <p class="hint">You enter the claimed standard deviation \(\sigma_0\); the formula squares it to \(\sigma_0^2\) automatically (so \(\sigma_0=0.3\) gives \(\sigma_0^2=0.09\)).</p>
+      <label>Test type <select id="vside" onchange="run()">
+        <option value="upper">Upper: σ² &gt; σ₀² (spread too big)</option>
+        <option value="two">Two-sided: σ² ≠ σ₀²</option>
+        <option value="lower">Lower: σ² &lt; σ₀²</option></select></label>
+      <p class="hint">The menu names the alternative \(H_1\) you suspect; \(H_0\) is its complement (shown in the result below).</p>
+      <label>Significance \(\alpha\) <select id="valpha" onchange="run()">
+        <option>0.10</option><option selected>0.05</option><option>0.01</option></select></label>
+      <div style="margin-top:10px">
+        <button onclick="loadFuel()">Fuel \(\sigma\) example</button>
+      </div>
+    </div>
+
+    <!-- ---- CORRELATION pane ---- -->
+    <div class="pane" id="pane_cor">
+      <p class="hint">Tests whether the linear correlation is real or chance.
+        Statistic <b class="mono">\(T = r\cdot\sqrt{n-2} / \sqrt{1-r^2} \sim t_{n-2}\)</b>, where
+        <span class="gloss" tabindex="0" data-tip="the sample (Pearson) correlation coefficient between X and Y, between −1 and 1.">\(r\)</span>
+        estimates the population correlation
+        <span class="gloss" tabindex="0" data-tip="the TRUE population correlation. \(H_0\) says \(\rho = 0\) (no linear relationship).">\(\rho\)</span>.
+        \(H_0\!:\ \rho = 0\).</p>
+      <label>Enter as
+        <select id="corInput" onchange="run()">
+          <option value="r">r and n directly</option>
+          <option value="data">Paired data (x; y)</option>
+        </select></label>
+      <div id="corRRow">
+        <label>Correlation \(r\) <input type="number" id="cr" value="0.966137" step="0.0001" min="-1" max="1" oninput="run()"></label>
+        <label>Sample size n <input type="number" id="cn" value="5" min="3" oninput="run()"></label>
+      </div>
+      <div id="corDataRow" style="display:none">
+        <label>X values (comma-separated)</label>
+        <input type="text" id="cx" value="1,2,3,4,5">
+        <label>Y values (comma-separated, same count)</label>
+        <input type="text" id="cy" value="2.1,3.9,6.2,7.8,10.3">
+        <p class="hint">r is computed from the pairs; n is the number of pairs.</p>
+      </div>
+      <label>Significance \(\alpha\) <select id="calpha" onchange="run()">
+        <option>0.10</option><option selected>0.05</option><option>0.01</option></select></label>
+      <p class="hint">This test is two-sided: reject \(H_0\) if \(|T|\gt t_{n-2;[1-\alpha/2]}\).</p>
+      <div style="margin-top:10px">
+        <button onclick="loadCorr()">Income vs vacation</button>
+      </div>
+    </div>
+
+    <div class="msg" id="msg" style="display:none"></div>
+    <div class="verdict" id="verdict">—</div>
+    <div class="caveat" id="retainCaveat" style="display:none">
+      <b>RETAIN</b> = not enough evidence to reject \(H_0\). This does <b>not</b> prove \(H_0\) is true —
+      you might simply lack data (a Type-2 error). Likewise <b>significance \(\neq\) causality</b> and \(\neq\) "large effect".
+    </div>
+    <div class="detail" id="detail"></div>
+  </div>
+
+  <!-- ===== Plot ===== -->
+  <div class="card">
+    <h2>Test distribution &amp; rejection region</h2>
+    <canvas id="plot" width="540" height="320"></canvas>
+    <p class="detail" id="plotcap">Blue curve = distribution of the test statistic under \(H_0\). Red = rejection region (total area \(\alpha\)). The green line is your observed T. If green lands in red → reject \(H_0\).</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> The plot shows your observed statistic <b>T</b> as a green line.
+      In one sentence: what does a value of T <i>far out in a red tail</i> tell you about the sample?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">It means the sample result is far from what \(H_0\) predicts — so far that, if \(H_0\) were true, a value this extreme would occur with probability below \(\alpha\). That is too unlikely to dismiss as chance, so we reject \(H_0\). (T just measures how many standard errors / how extreme the sample is relative to \(H_0\).)</div>
+    </div>
+  </div>
+
+  <!-- ===== Self-checks per mode ===== -->
+  <div class="card full">
+    <h2>Self-checks</h2>
+
+    <div class="selfcheck">
+      <p><b>Mean test.</b> Run the <b>Sales t-test</b> (T = 1.1332, df = 7). If you lower \(\alpha\) from 0.05 to 0.10, can you make it <b>REJECT</b> \(H_0\)?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer"><b>No.</b> At \(\alpha = 0.10\) the two-sided critical value is \(t_{7;[0.95]} = 1.8946\), and \(|1.1332|\lt 1.8946\), so it still retains. (At 0.05 the cutoff is 2.3646; at 0.01 it is 3.4995 — all bigger than 1.1332.) The sample mean 25.86 is simply too close to \(\mu_0 = 25\) relative to its standard error; no ordinary \(\alpha\) rescues a rejection.</div>
+    </div>
+
+    <div class="selfcheck">
+      <p><b>One- vs two-sided.</b> The Beer data (T = −1.7678) <b>retains</b> two-sided but <b>rejects</b> lower-sided at the same \(\alpha = 0.05\). How can identical numbers give two verdicts?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">A two-sided test splits \(\alpha\) between both tails, so each cutoff is \(z_{[0.975]} = 1.96\); \(|-1.7678|\lt 1.96 \to\) retain. A lower-sided test puts <i>all</i> of \(\alpha\) in the left tail, so the cutoff is \(-z_{[0.95]} = -1.645\); \(-1.7678 \lt -1.645 \to\) reject. Asking a sharper, directional question ("is the mean <i>below</i> 0.4?") makes the test more sensitive on that side. The data never changed — the <i>hypothesis</i> did.</div>
+    </div>
+
+    <div class="selfcheck">
+      <p><b>Variance test.</b> The Fuel example gives T = 39.6 with df = 29 and <b>rejects</b> upper-sided at \(\alpha = 0.10\) (crit \(\chi^2_{29;[0.90]} = 39.09\)). Would a <b>two-sided</b> test at \(\alpha = 0.10\) also reject?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer"><b>No.</b> Two-sided at \(\alpha = 0.10\) splits the 10% between tails, so the upper cutoff rises to \(\chi^2_{29;[0.95]} = 42.56\) (and the lower is \(\chi^2_{29;[0.05]} = 17.71\)). Now 39.6 sits <i>between</i> the cutoffs → retain. The one-sided test concentrates all \(\alpha\) on the "too-large" side, making it easier to catch an over-large spread — which is exactly the claim being checked (\(\sigma \le 0.3\)).</div>
+    </div>
+
+    <div class="selfcheck">
+      <p><b>Correlation test.</b> A modest correlation r = 0.5 is <b>not</b> significant at n = 5 (\(T = 1.00 \lt 3.18\)). Roughly how large must n be before r = 0.5 becomes significant at \(\alpha = 0.05\) (two-sided)?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Around <b>\(n \approx 16\)</b>. At n = 16, \(T = 0.5\cdot\sqrt{14} / \sqrt{0.75} = 2.16\) just exceeds \(t_{14;[0.975]} = 2.145\). With n = 10 it is still short (T = 1.63 vs 2.31); by n = 20 it is comfortably significant (T = 2.45 vs 2.10). Lesson: the <i>same</i> effect size becomes "significant" purely by collecting more data — so significance \(\neq\) a large or important effect.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const fsblue="#003366",red="#961e1e",green="#14552d",accent="#6d28d9";
+
+/* ===================== exact special functions ===================== */
+function erf(x){const t=1/(1+0.3275911*Math.abs(x));const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return x>=0?y:-y;}
+function Phi(z){return 0.5*(1+erf(z/Math.SQRT2));}
+function zppf(p){let lo=-8,hi=8;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(Phi(m)<p)lo=m;else hi=m;}return (lo+hi)/2;}
+function npdf(x){return Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);}
+
+/* lgamma (Lanczos) */
+function lgamma(n){
+  const g=[676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(n<0.5)return Math.log(Math.PI/Math.sin(Math.PI*n))-lgamma(1-n);
+  n-=1;let a=0.99999999999980993,t=n+7.5;for(let i=0;i<8;i++)a+=g[i]/(n+i+1);
+  return 0.5*Math.log(2*Math.PI)+(n+0.5)*Math.log(t)-t+Math.log(a);
+}
+/* regularized incomplete beta I_x(a,b) via Lentz continued fraction */
+function betacf(x,a,b){
+  const EPS=1e-12,FPMIN=1e-300,qab=a+b,qap=a+1,qam=a-1;
+  let c=1,d=1-qab*x/qap;if(Math.abs(d)<FPMIN)d=FPMIN;d=1/d;let h=d;
+  for(let m=1;m<=300;m++){const m2=2*m;
+    let aa=m*(b-m)*x/((qam+m2)*(a+m2));
+    d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));
+    d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;
+    const del=d*c;h*=del;if(Math.abs(del-1)<EPS)break;}
+  return h;
+}
+function ibeta(x,a,b){
+  if(x<=0)return 0;if(x>=1)return 1;
+  const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  if(x<(a+1)/(a+b+2))return bt*betacf(x,a,b)/a;
+  return 1-bt*betacf(1-x,b,a)/b;
+}
+/* Student-t CDF and pdf */
+function tcdf(t,df){const x=df/(df+t*t),ib=0.5*ibeta(x,df/2,0.5);return t>=0?1-ib:ib;}
+function tpdf(x,df){return Math.exp(lgamma((df+1)/2)-lgamma(df/2))/Math.sqrt(df*Math.PI)*Math.pow(1+x*x/df,-(df+1)/2);}
+/* exact inverse t via bisection — correct for ALL df incl. 1,2,3 */
+function tppf(p,df){
+  if(p<=0)return -Infinity;if(p>=1)return Infinity;
+  let lo=-1e6,hi=1e6;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(tcdf(m,df)<p)lo=m;else hi=m;}
+  return (lo+hi)/2;
+}
+/* regularized lower incomplete gamma P(s,x) */
+function gammp(s,x){
+  if(x<=0)return 0;
+  if(x<s+1){let ap=s,sum=1/s,del=sum;for(let n=1;n<=400;n++){ap++;del*=x/ap;sum+=del;if(Math.abs(del)<Math.abs(sum)*1e-14)break;}return sum*Math.exp(-x+s*Math.log(x)-lgamma(s));}
+  const FPMIN=1e-300;let b=x+1-s,c=1/FPMIN,d=1/b,h=d;
+  for(let i=1;i<=400;i++){const an=-i*(i-s);b+=2;d=an*d+b;if(Math.abs(d)<FPMIN)d=FPMIN;c=b+an/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-14)break;}
+  return 1-Math.exp(-x+s*Math.log(x)-lgamma(s))*h;
+}
+function chi2cdf(x,df){return gammp(df/2,x/2);}
+function chi2pdf(x,df){if(x<=0)return 0;return Math.exp((df/2-1)*Math.log(x)-x/2-(df/2)*Math.log(2)-lgamma(df/2));}
+function chi2ppf(p,df){
+  if(p<=0)return 0;if(p>=1)return Infinity;
+  let lo=0,hi=1e7;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(chi2cdf(m,df)<p)lo=m;else hi=m;}
+  return (lo+hi)/2;
+}
+
+/* ===================== mode handling ===================== */
+let MODE='mean';
+function setMode(m){
+  MODE=m;
+  document.getElementById('m_mean').classList.toggle('active',m==='mean');
+  document.getElementById('m_var').classList.toggle('active',m==='var');
+  document.getElementById('m_cor').classList.toggle('active',m==='cor');
+  document.getElementById('pane_mean').classList.toggle('on',m==='mean');
+  document.getElementById('pane_var').classList.toggle('on',m==='var');
+  document.getElementById('pane_cor').classList.toggle('on',m==='cor');
+  document.getElementById('msg').style.display='none';
+  run();
+}
+
+function fmt(x,d){return (typeof x==='number'&&isFinite(x))?x.toFixed(d):String(x);}
+function parseList(id){return document.getElementById(id).value.split(',').map(Number).filter(v=>!isNaN(v));}
+
+function showMsg(t){const m=document.getElementById('msg');m.style.display='block';m.innerHTML=t;}
+function clearOut(){
+  document.getElementById('verdict').textContent='—';
+  document.getElementById('verdict').className='verdict';
+  document.getElementById('retainCaveat').style.display='none';
+  document.getElementById('detail').innerHTML='';
+}
+
+/* ===================== dispatcher ===================== */
+function run(){
+  // toggle sub-rows for the active mode
+  const varIn=document.getElementById('varInput').value;
+  document.getElementById('varDataRow').style.display    = (varIn==='data')   ?'block':'none';
+  document.getElementById('varSummaryRow').style.display = (varIn==='summary')?'block':'none';
+  const corIn=document.getElementById('corInput').value;
+  document.getElementById('corRRow').style.display    = (corIn==='r')   ?'block':'none';
+  document.getElementById('corDataRow').style.display = (corIn==='data')?'block':'none';
+
+  if(MODE==='mean')      runMean();
+  else if(MODE==='var')  runVar();
+  else                   runCor();
+}
+
+/* ---------- MEAN: Gauss / t ---------- */
+function runMean(){
+  const known=document.getElementById('known').value;
+  const sigmaKnown=(known==='yes');
+  const dataEl=document.getElementById('data'),sigmaEl=document.getElementById('sigma');
+  const sigmaLab=document.getElementById('sigmaLab'),hint=document.getElementById('dataHint');
+  // Keep BOTH boxes editable. Grey only σ when it is genuinely unused (unknown-σ path).
+  sigmaEl.disabled=!sigmaKnown; sigmaLab.classList.toggle('disabled',!sigmaKnown);
+  dataEl.disabled=false;
+  hint.innerHTML = sigmaKnown
+    ? "σ known → we use your data only for <b>x̄</b> and <b>n</b>; the sample spread is ignored (σ comes from the field below)."
+    : "σ unknown → x̄, n <i>and</i> the spread all come from your data (the spread gives σ̂).";
+
+  const data=parseList('data'), n=data.length;
+  if(n<1 || (!sigmaKnown && n<2)){
+    showMsg(sigmaKnown?"Enter at least one sample value for the Gauss test."
+                      :"Enter at least two sample values so the sample variance (and t-test) is defined.");
+    clearOut();return;
+  }
+  const mu0=+document.getElementById('mu0').value;
+  const side=document.getElementById('side').value;
+  const alpha=+document.getElementById('alpha').value;
+  const xbar=data.reduce((a,b)=>a+b,0)/n;
+  const s2=data.reduce((a,b)=>a+(b-xbar)**2,0)/n;            // divisor n
+  let se,useT,df=n-1,distName,extra="";
+  if(sigmaKnown){
+    const sig=+document.getElementById('sigma').value;
+    if(!(sig>0)){showMsg("σ must be greater than 0 for the Gauss test.");clearOut();return;}
+    se=sig/Math.sqrt(n);useT=false;distName="z (Gauss)";
+    extra=`σ=${fmt(sig,4)}, se=σ/√n=${fmt(se,4)}`;
+  }else{
+    const sighat2=n/(n-1)*s2;se=Math.sqrt(sighat2/n);useT=(n<30);
+    distName=useT?`t (${df} df)`:"z (large n)";
+    extra=`s²=${fmt(s2,4)}, σ̂²=(n/(n−1))·s²=${fmt(sighat2,4)}, se=√(σ̂²/n)=${fmt(se,4)}`;
+  }
+  if(!(se>0)){showMsg("Sample has no spread (all values identical) → se = 0, so T is undefined.");clearOut();return;}
+  document.getElementById('msg').style.display='none';
+  const T=(xbar-mu0)/se;
+  let crit,reject,hyp;
+  if(side==='two'){crit=useT?tppf(1-alpha/2,df):zppf(1-alpha/2);reject=Math.abs(T)>crit;hyp="H₀: μ = "+mu0;}
+  else if(side==='upper'){crit=useT?tppf(1-alpha,df):zppf(1-alpha);reject=T>crit;hyp="H₀: μ ≤ "+mu0;}
+  else{crit=-(useT?tppf(1-alpha,df):zppf(1-alpha));reject=T<crit;hyp="H₀: μ ≥ "+mu0;}
+
+  const note = sigmaKnown
+    ? "σ is known → Gauss (z) test; the σ field is used and the sample spread is ignored."
+    : (useT
+        ? "σ unknown and n &lt; 30 → t-test with "+df+" df; σ is estimated from the data as σ̂."
+        : "σ unknown but n ≥ 30 → by the rule of thumb the t-distribution is approximated by the standard normal z.");
+  paintVerdict(reject);
+  document.getElementById('detail').innerHTML=
+    `${hyp} · ${distName} · α=${alpha}<br><span class="mono">n=${n}, x̄=${fmt(xbar,4)}<br>${extra}</span><br>`+
+    `<b class="mono">T = (x̄−μ₀)/se = ${fmt(T,4)}</b><br>critical value = ${fmt(crit,3)} → ${reject?"T is in the rejection region":"T is in the acceptance region"}<br>`+
+    `<span style="font-size:12px">${note}</span>`;
+  drawDist({pdf:v=>useT?tpdf(v,df):npdf(v), T, crit, side, lo:-4.5, hi:4.5, axisTicks:[-4,-2,0,2,4]});
+}
+
+/* ---------- VARIANCE: chi-square ---------- */
+function runVar(){
+  const inMode=document.getElementById('varInput').value;
+  const side=document.getElementById('vside').value;
+  const alpha=+document.getElementById('valpha').value;
+  const sig0=+document.getElementById('vsig0').value;
+  if(!(sig0>0)){showMsg("Claimed σ₀ must be greater than 0.");clearOut();return;}
+  const sig0_2=sig0*sig0;
+  let n,s2;
+  if(inMode==='data'){
+    const d=parseList('vdata');n=d.length;
+    if(n<2){showMsg("Enter at least two sample values so s² is defined.");clearOut();return;}
+    const m=d.reduce((a,b)=>a+b,0)/n; s2=d.reduce((a,b)=>a+(b-m)**2,0)/n;  // divisor n
+  }else{
+    n=Math.round(+document.getElementById('vn').value); s2=+document.getElementById('vs2').value;
+    if(!(n>=2)){showMsg("Sample size n must be at least 2.");clearOut();return;}
+    if(!(s2>=0)){showMsg("Sample variance s² must be ≥ 0.");clearOut();return;}
+  }
+  document.getElementById('msg').style.display='none';
+  const df=n-1;
+  const T=n*s2/sig0_2;
+  let critLo=null,critHi=null,reject,hyp;
+  if(side==='upper'){critHi=chi2ppf(1-alpha,df);reject=T>critHi;hyp="H₀: σ² ≤ "+fmt(sig0_2,4);}
+  else if(side==='lower'){critLo=chi2ppf(alpha,df);reject=T<critLo;hyp="H₀: σ² ≥ "+fmt(sig0_2,4);}
+  else{critLo=chi2ppf(alpha/2,df);critHi=chi2ppf(1-alpha/2,df);reject=(T<critLo||T>critHi);hyp="H₀: σ² = "+fmt(sig0_2,4);}
+  paintVerdict(reject);
+  const critTxt = side==='two' ? `lower ${fmt(critLo,3)}, upper ${fmt(critHi,3)}`
+                : side==='upper' ? `upper ${fmt(critHi,3)}` : `lower ${fmt(critLo,3)}`;
+  document.getElementById('detail').innerHTML=
+    `${hyp} · χ²(${df} df) · α=${alpha}<br><span class="mono">n=${n}, s²=${fmt(s2,4)}, σ₀²=${fmt(sig0_2,4)}</span><br>`+
+    `<b class="mono">T = n·s²/σ₀² = ${fmt(T,4)}</b><br>critical value(s) = ${critTxt} → ${reject?"T is in the rejection region":"T is in the acceptance region"}<br>`+
+    `<span style="font-size:12px">χ² is right-skewed and starts at 0. s² uses divisor n (deck convention).</span>`;
+  // plot domain: 0 to a bit past the largest landmark
+  const top=Math.max(critHi||0,T,chi2ppf(0.999,df))*1.05;
+  drawDist({pdf:v=>chi2pdf(v,df), T, critLo, critHi, side, lo:0, hi:top, axisTicks:niceTicks(0,top)});
+}
+
+/* ---------- CORRELATION: t on r ---------- */
+function runCor(){
+  const inMode=document.getElementById('corInput').value;
+  const alpha=+document.getElementById('calpha').value;
+  let r,n;
+  if(inMode==='r'){
+    r=+document.getElementById('cr').value; n=Math.round(+document.getElementById('cn').value);
+  }else{
+    const x=parseList('cx'),y=parseList('cy');
+    if(x.length!==y.length){showMsg("X and Y must have the same number of values.");clearOut();return;}
+    n=x.length;
+    if(n<3){showMsg("Need at least 3 pairs for the correlation test (df = n−2 ≥ 1).");clearOut();return;}
+    const mx=x.reduce((a,b)=>a+b,0)/n, my=y.reduce((a,b)=>a+b,0)/n;
+    let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){sxy+=(x[i]-mx)*(y[i]-my);sxx+=(x[i]-mx)**2;syy+=(y[i]-my)**2;}
+    if(sxx<=0||syy<=0){showMsg("X or Y has no spread → r is undefined.");clearOut();return;}
+    r=sxy/Math.sqrt(sxx*syy);
+  }
+  if(!(n>=3)){showMsg("Sample size n must be at least 3 (df = n−2 ≥ 1).");clearOut();return;}
+  if(!(Math.abs(r)<=1)){showMsg("Correlation r must be between −1 and 1.");clearOut();return;}
+  if(Math.abs(r)>=1){showMsg("r = ±1 is a perfect line → T is infinite; pick |r| &lt; 1.");clearOut();return;}
+  document.getElementById('msg').style.display='none';
+  const df=n-2;
+  const T=r*Math.sqrt(n-2)/Math.sqrt(1-r*r);
+  const crit=tppf(1-alpha/2,df);
+  const reject=Math.abs(T)>crit;
+  paintVerdict(reject);
+  document.getElementById('detail').innerHTML=
+    `H₀: ρ = 0 (two-sided) · t(${df} df) · α=${alpha}<br><span class="mono">r=${fmt(r,4)}, n=${n}</span><br>`+
+    `<b class="mono">T = r·√(n−2)/√(1−r²) = ${fmt(T,4)}</b><br>critical value = ±${fmt(crit,3)} → ${reject?"T is in the rejection region":"T is in the acceptance region"}<br>`+
+    `<span style="font-size:12px">Reject H₀ if |T| &gt; t<sub>n−2;[1−α/2]</sub>. Significance ≠ causality.</span>`;
+  drawDist({pdf:v=>tpdf(v,df), T, crit, side:'two', lo:-Math.max(4.5,Math.abs(T)*1.2+1), hi:Math.max(4.5,Math.abs(T)*1.2+1), axisTicks:symTicks(Math.max(4.5,Math.abs(T)*1.2+1))});
+}
+
+function paintVerdict(reject){
+  const v=document.getElementById('verdict');
+  v.className="verdict "+(reject?"reject":"retain");
+  v.textContent=reject?"REJECT H₀":"RETAIN H₀";
+  document.getElementById('retainCaveat').style.display=reject?'none':'block';
+}
+
+/* tick helpers */
+function niceTicks(lo,hi){const span=hi-lo;let step=Math.pow(10,Math.floor(Math.log10(span/5)));
+  if(span/step>10)step*=2; if(span/step>10)step*=2.5;
+  const t=[];for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step)t.push(+v.toFixed(6));return t;}
+function symTicks(h){const t=[];
+  // adaptive step (1/2/5/10/20/…) so a stretched domain never crowds the axis
+  let step=1;for(const s of [1,2,5,10,20,50,100,200,500]){if((2*h)/s<=10){step=s;break;}step=s;}
+  for(let v=-Math.floor(h/step)*step;v<=h;v+=step)t.push(v);return t;}
+
+/* ===================== sharp canvas drawing ===================== */
+function drawDist(o){
+  const c=document.getElementById('plot'),x=c.getContext('2d');
+  // design (CSS-pixel) size — fixed; backing store scaled by dpr for crispness
+  const W=540,H=320,pad=38;
+  const dpr=window.devicePixelRatio||1;
+  if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){
+    c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);
+    c.style.width='100%';c.style.height='auto';
+  }
+  x.setTransform(dpr,0,0,dpr,0,0);      // re-apply each draw; all coords below are CSS px
+  x.clearRect(0,0,W,H);
+
+  const lo=o.lo,hi=o.hi,pdf=o.pdf;
+  const sx=v=>pad+(v-lo)/(hi-lo)*(W-2*pad);
+  // sample pdf max over the window for vertical scaling
+  let ymax=1e-9;for(let v=lo;v<=hi;v+=(hi-lo)/400)ymax=Math.max(ymax,pdf(v));
+  const sy=v=>H-pad-v/ymax*(H-2*pad);
+
+  // rejection shading
+  function shade(a,b){if(b<=a)return;x.fillStyle="rgba(150,30,30,.28)";x.beginPath();
+    const A=Math.max(a,lo),B=Math.min(b,hi);x.moveTo(sx(A),sy(0));
+    for(let v=A;v<=B;v+=(hi-lo)/400)x.lineTo(sx(v),sy(pdf(v)));
+    x.lineTo(sx(B),sy(0));x.closePath();x.fill();}
+
+  let critLines=[];
+  if(o.side==='two'){
+    if(o.critLo!=null&&o.critHi!=null){shade(lo,o.critLo);shade(o.critHi,hi);critLines=[o.critLo,o.critHi];}
+    else{shade(lo,-Math.abs(o.crit));shade(Math.abs(o.crit),hi);critLines=[-Math.abs(o.crit),Math.abs(o.crit)];}
+  }else if(o.side==='upper'){const cv=o.critHi!=null?o.critHi:o.crit;shade(cv,hi);critLines=[cv];}
+  else{const cv=o.critLo!=null?o.critLo:o.crit;shade(lo,cv);critLines=[cv];}
+
+  // curve
+  x.strokeStyle=fsblue;x.lineWidth=2;x.beginPath();
+  for(let px=pad;px<=W-pad;px++){const v=lo+(px-pad)/(W-2*pad)*(hi-lo);const yy=sy(pdf(v));if(px===pad)x.moveTo(px,yy);else x.lineTo(px,yy);}
+  x.stroke();x.lineWidth=1;
+  // baseline axis
+  x.strokeStyle="#aab2bd";x.beginPath();x.moveTo(pad,sy(0));x.lineTo(W-pad,sy(0));x.stroke();
+  // axis ticks + numbers
+  x.fillStyle="#5a6573";x.font="10px sans-serif";x.textAlign="center";x.textBaseline="top";
+  (o.axisTicks||[]).forEach(t=>{if(t<lo||t>hi)return;const px=sx(t);
+    x.strokeStyle="#dfe3e9";x.beginPath();x.moveTo(px,sy(0));x.lineTo(px,sy(0)+4);x.stroke();
+    x.fillText((Math.round(t*100)/100).toString(),px,sy(0)+6);});
+
+  // critical lines (red dashed)
+  x.strokeStyle=red;x.setLineDash([4,3]);
+  critLines.forEach(cv=>{if(cv<lo||cv>hi)return;x.beginPath();x.moveTo(sx(cv),pad);x.lineTo(sx(cv),sy(0));x.stroke();});
+  x.setLineDash([]);
+  // critical-value labels, row-stacked to avoid collision
+  x.fillStyle="#5a6573";x.font="11px sans-serif";x.textAlign="center";x.textBaseline="top";
+  const baseY=H-pad+18;const placed=[];
+  critLines.forEach(cv=>{if(cv<lo||cv>hi)return;const px=sx(cv),txt=fmt(cv,2),halfw=x.measureText(txt).width/2;
+    let row=0;if(placed.some(p=>p.row===0&&Math.abs(p.px-px)<(p.halfw+halfw+6)))row=1;
+    const ly=baseY+row*13;
+    if(row===1){x.strokeStyle="#c2c9d2";x.beginPath();x.moveTo(px,baseY-2);x.lineTo(px,ly);x.stroke();}
+    x.fillStyle=red;x.fillText(txt,px,ly);placed.push({px,halfw,row});});
+
+  // observed T (green)
+  const T=o.T;
+  x.textAlign="left";x.textBaseline="alphabetic";
+  if(isFinite(T)&&T>=lo&&T<=hi){
+    x.strokeStyle=green;x.lineWidth=3;x.beginPath();x.moveTo(sx(T),pad);x.lineTo(sx(T),sy(0));x.stroke();x.lineWidth=1;
+    x.fillStyle=green;x.font="bold 12px sans-serif";
+    const lbl="T="+fmt(T,2);const wlbl=x.measureText(lbl).width;
+    let tx=sx(T)+5;if(tx+wlbl>W-4)tx=sx(T)-5-wlbl;
+    x.fillText(lbl,tx,pad+12);
+  }else{
+    x.fillStyle=green;x.font="bold 12px sans-serif";
+    x.fillText("T="+(isFinite(T)?fmt(T,2):String(T))+(T<lo?" (off-scale left)":" (off-scale right)"),pad+4,pad+12);
+  }
+}
+
+/* ===================== examples ===================== */
+function loadSales(){setMode('mean');
+  document.getElementById('data').value="26.5,22.5,25.9,25.2,25.4,24.0,28.2,29.2";
+  document.getElementById('mu0').value=25;document.getElementById('known').value="no";
+  document.getElementById('side').value="two";document.getElementById('alpha').value="0.05";run();}
+function beerData(){
+  const offs=[0,0.01,-0.01,0.02,-0.02,0.03,-0.03,0.04,-0.04,0.05,
+              -0.05,0.06,-0.06,0.07,-0.07,0.08,-0.08,0.09,-0.09,0.10,
+              -0.10,0.11,-0.11,0.12,-0.12];
+  const vals=[];offs.forEach(o=>{vals.push(+(0.38+o).toFixed(2));vals.push(+(0.38-o).toFixed(2));});
+  return vals.slice(0,50);
+}
+function loadBeer(){setMode('mean');
+  document.getElementById('data').value=beerData().join(',');
+  document.getElementById('mu0').value=0.4;document.getElementById('known').value="yes";
+  document.getElementById('sigma').value=0.08;document.getElementById('side').value="two";
+  document.getElementById('alpha').value="0.05";run();
+  showMsg("<b>Beer Gauss example:</b> 50 fill-level readings, x̄=0.38, σ=0.08 known, μ₀=0.40, n=50 (z-test). "+
+    "Two-sided here <b>retains</b> H₀; switch Test type to <b>Lower (μ &lt; μ₀)</b> to see it <b>reject</b>.");
+}
+function loadFuel(){setMode('var');
+  document.getElementById('varInput').value="summary";
+  document.getElementById('vn').value=30;document.getElementById('vs2').value=0.1188;
+  document.getElementById('vsig0').value=0.3;document.getElementById('vside').value="upper";
+  document.getElementById('valpha').value="0.10";run();
+  showMsg("<b>Fuel σ example:</b> n=30, s²=0.1188, claim σ ≤ 0.3 so σ₀²=0.09. Upper-sided "+
+    "→ T = 30·0.1188/0.09 = <b>39.6</b> vs χ²<sub>29;[0.90]</sub> = 39.09 → <b>reject</b>: the spread is too large.");
+}
+function loadCorr(){setMode('cor');
+  document.getElementById('corInput').value="r";
+  document.getElementById('cr').value=0.966137;document.getElementById('cn').value=5;
+  document.getElementById('calpha').value="0.05";run();
+  showMsg("<b>Income vs vacation:</b> n=5, r=0.966137 → T = 0.9661·√3/√(1−0.9661²) = <b>6.4853</b> "+
+    "vs t<sub>3;[0.975]</sub> = 3.182 → <b>reject</b> H₀: the linear relationship is significant even with only n=5.");
+}
+
+/* live listeners for text boxes (number boxes already use oninput) */
+['data','vdata','cx','cy'].forEach(id=>{
+  const el=document.getElementById(id);if(el)el.addEventListener('input',run);
+});
+window.addEventListener('resize',run);
+loadSales();
+</script>
+</body>
+</html>

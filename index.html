@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Statistics &amp; Probability — Frankfurt School</title>
+<link rel="stylesheet" href="assets/shared.css">
+<style>
+  /* ---- index-specific hero + card grid (shared.css supplies palette,
+          type, responsive rules; this file owns the landing layout) ---- */
+  .hero{
+    position:relative;overflow:hidden;color:#fff;
+    background:
+      radial-gradient(900px 360px at 88% -30%,rgba(184,134,11,.30),transparent 65%),
+      radial-gradient(760px 340px at 8% 130%,rgba(14,124,102,.26),transparent 60%),
+      linear-gradient(140deg,#00284f 0%,#063a6c 55%,#0a4d8c 100%);
+    border-bottom:3px solid var(--fsgold);
+    padding:56px 26px 50px;
+  }
+  /* faint statistics "graph paper" — pure CSS, sits under the text */
+  .hero::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:
+      linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);
+    background-size:34px 34px;
+    -webkit-mask-image:radial-gradient(circle at 30% 40%,#000,transparent 78%);
+    mask-image:radial-gradient(circle at 30% 40%,#000,transparent 78%);
+  }
+  .hero-inner{position:relative;max-width:1060px;margin:0 auto;}
+  .eyebrow{
+    font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
+    color:#e9c97a;margin:0 0 14px;
+  }
+  .hero h1{
+    font-family:var(--serif);font-weight:600;font-size:clamp(34px,6vw,54px);
+    line-height:1.04;margin:0;letter-spacing:.005em;
+  }
+  .hero h1 .amp{font-style:italic;color:#f0d089;font-weight:500;}
+  .lede{
+    margin:18px 0 0;max-width:660px;font-size:16px;line-height:1.62;
+    color:rgba(255,255,255,.9);
+  }
+  .meta{
+    display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:26px 0 0;
+    font-size:13px;color:rgba(255,255,255,.82);
+  }
+  .meta b{color:#fff;font-weight:700;}
+  .meta .dot{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.4);}
+
+  .wrap{max-width:1060px;margin:30px auto 8px;padding:0 22px;}
+
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 24px;}
+  .legend span{
+    display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;
+    color:var(--ink);background:#fff;border:1px solid var(--line);
+    padding:6px 12px;border-radius:999px;box-shadow:var(--shadow-sm);
+  }
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block;}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px;}
+
+  .part-label{
+    grid-column:1/-1;display:flex;align-items:center;gap:14px;
+    font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.14em;
+    margin:22px 0 4px;
+  }
+  .part-label::after{content:"";flex:1;height:1px;background:var(--line);}
+
+  .card{
+    display:flex;flex-direction:column;background:#fff;
+    border:1px solid rgba(20,30,50,.06);border-top:4px solid var(--fsgold);
+    border-radius:var(--r-lg);padding:20px 20px 18px;box-shadow:var(--shadow-sm);
+    transition:transform .18s ease,box-shadow .18s ease;
+  }
+  .card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);}
+  .card h3{
+    margin:0 0 6px;font-family:var(--serif);font-weight:600;font-size:17px;
+    color:var(--fsblue);display:flex;align-items:center;gap:9px;line-height:1.25;
+  }
+  .card .num{
+    font-family:var(--sans);font-size:11.5px;font-weight:700;color:#fff;
+    border-radius:7px;padding:2px 9px;letter-spacing:.02em;
+    box-shadow:0 1px 2px rgba(0,0,0,.18);flex:none;
+  }
+  .card .ico{font-size:19px;flex:none;}
+  .card .desc{font-size:13px;color:var(--muted);margin:6px 0 16px;line-height:1.55;}
+  .card .links{margin-top:auto;display:flex;gap:9px;}
+  .links a{
+    flex:1;text-align:center;text-decoration:none;font-size:13px;font-weight:700;
+    padding:9px 10px;border-radius:var(--r-sm);border:1px solid var(--line);
+    transition:background .14s ease,box-shadow .14s ease,border-color .14s ease,transform .08s ease;
+  }
+  .links a.app{background:#fff;}
+  .links a.app:hover{background:color-mix(in srgb,currentColor 9%,#fff);border-color:currentColor;box-shadow:var(--shadow-sm);}
+  .links a.pdf{background:#fbeaea;color:#961e1e;border-color:#f0d3d3;}
+  .links a.pdf:hover{background:#f7dede;box-shadow:var(--shadow-sm);}
+  .links a:active{transform:translateY(1px);}
+
+  footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 22px 40px;}
+  footer b{color:var(--ink);font-weight:600;}
+
+  /* staggered reveal on load (cards are injected by site.js into #grid) */
+  @media (prefers-reduced-motion:no-preference){
+    .grid>*{opacity:0;transform:translateY(12px);animation:riseIn .5s cubic-bezier(.2,.7,.2,1) forwards;}
+    .grid>*:nth-child(1){animation-delay:.03s}  .grid>*:nth-child(2){animation-delay:.06s}
+    .grid>*:nth-child(3){animation-delay:.09s}  .grid>*:nth-child(4){animation-delay:.12s}
+    .grid>*:nth-child(5){animation-delay:.15s}  .grid>*:nth-child(6){animation-delay:.18s}
+    .grid>*:nth-child(7){animation-delay:.21s}  .grid>*:nth-child(8){animation-delay:.24s}
+    .grid>*:nth-child(9){animation-delay:.27s}  .grid>*:nth-child(10){animation-delay:.30s}
+    .grid>*:nth-child(11){animation-delay:.33s} .grid>*:nth-child(12){animation-delay:.36s}
+    .grid>*:nth-child(n+13){animation-delay:.4s}
+  }
+  @keyframes riseIn{to{opacity:1;transform:none;}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div class="eyebrow">Frankfurt School of Finance &amp; Management</div>
+    <h1>Statistics <span class="amp">&amp;</span> Probability</h1>
+    <p class="lede">A complete, self-paced course built from zero — all 13 chapters of the Schira syllabus, each paired with a beautifully typeset study guide and a hands-on interactive app. Every worked example verified in Python.</p>
+    <div class="meta">
+      <span><b>13</b>&nbsp;chapters</span><i class="dot"></i>
+      <span><b>13</b>&nbsp;interactive apps</span><i class="dot"></i>
+      <span><b>13</b>&nbsp;LaTeX study guides</span><i class="dot"></i>
+      <span>typeset with&nbsp;<b>KaTeX</b></span>
+    </div>
+  </div>
+</header>
+<div class="wrap">
+  <div class="legend">
+    <span><i style="background:#b8860b"></i> Part I — Descriptive (1–4)</span>
+    <span><i style="background:#0e7c66"></i> Part II — Probability (5–10)</span>
+    <span><i style="background:#6d28d9"></i> Part III — Inferential (11–13)</span>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+<footer>Built by Nodirbek Azamov · open any <b>⚙ app</b> in your browser to explore, any <b>📄 PDF</b> to study.</footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

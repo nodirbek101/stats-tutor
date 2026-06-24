@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch.7 — Random Variable Explorer</title>
+<link rel="stylesheet" href="../assets/shared.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/contrib/auto-render.min.js"></script>
+<style>
+  /* Page-specific layout only — header/.card/button/.stat/.note/h2 come from shared.css */
+  .wrap{max-width:1020px;margin:18px auto;padding:0 18px;display:grid;grid-template-columns:1.3fr 1fr;gap:16px;}
+  .card.full{grid-column:1/3;}
+  canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff;display:block;}
+  /* only the mass-function canvas is draggable — the CDF & standardize charts are read-only */
+  #mass{cursor:ns-resize;touch-action:none;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  label{font-size:13px}
+  .formula{font-size:13px;color:var(--ink);background:var(--grey);border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.6;overflow-x:auto;}
+  .formula b{color:var(--fsblue);}
+  .barbtns{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;}
+  .barbtns button{padding:3px 8px;font-size:12px;}
+  @media(max-width:760px){
+    .wrap{grid-template-columns:1fr;}
+    .card.full{grid-column:auto;}
+  }
+</style>
+</head>
+<body data-chapter="7" data-part="II">
+<script src="../assets/site.js"></script>
+<header>
+  <h1>Chapter 7 · Random Variable Explorer</h1>
+  <p>Drag the bars up/down (or tap-drag on touch) to shape a discrete distribution. Watch every moment, the CDF, standardization and Chebyshev's bound respond live.</p>
+</header>
+<div class="wrap">
+
+  <!-- =============== INTRO / HOW-TO (full width) =============== -->
+  <div class="card full">
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>This is a single discrete random variable <b>X</b> living on the grid \(x = 0\dots5\). The bars are its
+      <span class="gloss" tabindex="0" data-tip="mass function \(f(x)=P(X=x)\): the probability that X equals exactly x. The six bars are forced to sum to 1.">mass function f(x)</span>.
+      Drag a bar up or down and every box below recomputes instantly.</p>
+      <p><b>1.</b> Press <i>Symmetric</i> first, then <i>Right-skew</i>, and watch the mean cross to the <i>right</i> of the median. <b>2.</b> Scroll to the <i>Standardization</i> panel and confirm \(E(Z)=0\) and \(V(Z)=1\) — they hold for every distribution as you drag.
+      <b>3.</b> In the Chebyshev panel, move <i>k</i> and watch the loose bound sit safely above the real tail.</p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> The bars are "auto-normalised". What does that mean, and why can't a single bar's pixel height alone tell you its probability?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Auto-normalised means the six bars are rescaled to sum to exactly 1, so they are genuine probabilities \(f(x) \ge 0\) with \(\sum f(x)=1\) — not raw counts. The chart uses a <b>fixed</b> y-axis (0 to 0.50), so a taller bar really is more probable; the printed number on each bar is the exact \(f(x)\).</div>
+    </div>
+  </div>
+
+  <!-- =============== MASS FUNCTION =============== -->
+  <div class="card">
+    <h2>Mass function \(f(x)\) — drag bars</h2>
+    <canvas id="mass" width="560" height="300"></canvas>
+    <p class="note">y-axis is <b>fixed</b> at 0 → 0.50 so dragging shows real growth in probability. Heights are forced to sum to 1 (that is "<span class="gloss" tabindex="0" data-tip="The six raw drag-heights are divided by their total so the probabilities add to 1. They are probabilities, not raw counts.">auto-normalised</span>") — they are probabilities, not counts. The gold dashed line marks the mean \(\mu\).</p>
+    <div style="margin-top:8px">
+      <button onclick="preset('sym')">Symmetric</button>
+      <button onclick="preset('rskew')">Right-skew</button>
+      <button onclick="preset('lskew')">Left-skew</button>
+      <button onclick="preset('uniform')">Uniform</button>
+    </div>
+    <div class="barbtns" id="barbtns"></div>
+    <p class="note">No mouse? Use the −/+ buttons above to nudge each bar (touch-drag on the chart works too).</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Make X <i>right-skewed</i> (long right tail). Will the mean \(\mu\) sit to the <i>left</i> or <i>right</i> of the median?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">To the <b>right</b> of the median. A long right tail pulls the mean toward the high values, so for right-skew (\(\gamma\gt0\)) the mean exceeds the median. On the built-in <i>Right-skew</i> preset \(\mu = 1.20\) while the median \(= 1\).</div>
+    </div>
+  </div>
+
+  <!-- =============== MOMENTS =============== -->
+  <div class="card">
+    <h2>Moments</h2>
+    <div class="grid">
+      <div class="stat"><div class="lab">\(E(X) = \mu\)</div><div class="val" id="mu">—</div></div>
+      <div class="stat"><div class="lab">\(V(X) = \sigma^2\)</div><div class="val" id="var">—</div></div>
+      <div class="stat"><div class="lab">\(\sigma\)</div><div class="val" id="sd">—</div></div>
+      <div class="stat"><div class="lab"><span class="gloss" tabindex="0" data-tip="Skewness \(\gamma = E[(X-\mu)^3]/\sigma^3\). \(\gamma=0\) symmetric, \(\gamma\lt0\) left-skewed (long left tail), \(\gamma\gt0\) right-skewed.">Skewness \(\gamma\)</span></div><div class="val" id="skew">—</div></div>
+      <div class="stat"><div class="lab"><span class="gloss" tabindex="0" data-tip="Kurtosis \(\kappa = E[(X-\mu)^4]/\sigma^4\), non-excess means we did NOT subtract 3. \(\kappa=3\) is the normal benchmark; excess kurtosis would be \(\kappa-3\).">Kurtosis \(\kappa\) (non-excess)</span></div><div class="val" id="kurt">—</div></div>
+      <div class="stat"><div class="lab"><span class="gloss" tabindex="0" data-tip="Median: a value m with \(P(X\le m)\ge\tfrac12\) AND \(P(X\ge m)\ge\tfrac12\). When a whole interval of values qualifies, take its midpoint (deck's die example: 3.5).">Median \(x_{\mathrm{Med}}\)</span></div><div class="val" id="med">—</div></div>
+    </div>
+    <p class="note" id="shape"></p>
+    <div class="formula" id="formula"></div>
+    <p class="note">Median uses the deck's two-sided rule \(P(X\le m)\ge\tfrac12\) <i>and</i> \(P(X\ge m)\ge\tfrac12\); when a whole interval qualifies we report the <b>midpoint of the limits</b> (so the symmetric preset reads 2.5 — the midpoint of the qualifying pair \(\{2,3\}\), the same midpoint rule that gives \(x_{\mathrm{Med}} = 3.5\) for the 1–6 die, where \(\{3,4\}\) qualify).</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> On the symmetric preset, \(F(2)=0.50\) exactly. Why is the median 2.5 and not 2?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Both \(x=2\) and \(x=3\) satisfy the two-sided definition: for \(x=2\), \(P(X\le2)=0.50\) and \(P(X\ge2)=0.75\); for \(x=3\), \(P(X\le3)=0.75\) and \(P(X\ge3)=0.50\). The whole interval \([2,3]\) qualifies, so the deck takes the <b>arithmetic mean of the limits</b>, \((2+3)/2 = \mathbf{2.5}\) — exactly as in the die example where both 3 and 4 qualify and \(x_{\mathrm{Med}} = 3.5\).</div>
+    </div>
+  </div>
+
+  <!-- =============== CDF =============== -->
+  <div class="card">
+    <h2>Distribution function \(F(x)=P(X\le x)\)</h2>
+    <canvas id="cdf" width="560" height="240"></canvas>
+    <p class="note">Hover (or tap) the chart to read \(F(x)\) off the step curve. F is right-continuous, increasing, \(F(-\infty)=0\), \(F(+\infty)=1\).</p>
+    <p class="note" id="cdfread" style="font-weight:600;color:var(--fsblue)">Hover the curve to read a quantile / probability.</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Why is \(F(x)\) a <i>staircase</i> (flat then jumping) for a discrete variable, instead of a smooth line?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">F only changes where X actually <b>can</b> land. Between two grid values no probability accumulates, so F is flat; at each value x it jumps up by exactly \(f(x)=P(X=x)\). The jump height equals the mass at that point — that is how you recover f from F.</div>
+    </div>
+  </div>
+
+  <!-- =============== STANDARDIZATION (NEW, full width) =============== -->
+  <div class="card full">
+    <h2>Standardization: \(Z = (X - \mu) / \sigma\)</h2>
+    <div class="howto">
+      <h4>What to notice</h4>
+      <p>Standardizing <b>shifts</b> the distribution so its centre sits at 0, then <b>rescales</b> by \(\sigma\) so its spread is 1.
+      The <i>shape</i> (skewness, kurtosis) is untouched — only the axis changes. Drag any bar above: \(E(Z)\) stays 0 and \(V(Z)\) stays 1 for <b>every</b> distribution.</p>
+    </div>
+    <canvas id="zchart" width="980" height="220"></canvas>
+    <div class="grid" style="margin-top:8px">
+      <div class="stat"><div class="lab"><span class="gloss" tabindex="0" data-tip="\(E(Z)\): expected value of the standardized variable. Standardizing always gives mean 0.">E(Z)</span></div><div class="val" id="ez">—</div></div>
+      <div class="stat"><div class="lab"><span class="gloss" tabindex="0" data-tip="\(V(Z)\): variance of the standardized variable. Standardizing always gives variance 1.">V(Z)</span></div><div class="val" id="vz">—</div></div>
+    </div>
+    <div class="formula" id="zformula"></div>
+    <p class="note">The x-axis is now in <b>z-units (\(\sigma\)-distances from \(\mu\))</b>: a value at \(z=+2\) is two standard deviations above the mean. This is exactly the transform that lets you use a single standard-normal table for every normal variable.</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> You standardize a distribution and get \(E(Z)=0\), \(V(Z)=1\). Does that mean Z is now normal / symmetric?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer"><b>No.</b> Standardizing only fixes the <i>location</i> (to 0) and the <i>scale</i> (to 1). It does not change the shape: a right-skewed X gives a right-skewed Z with the same \(\gamma\) and \(\kappa\). Check the symmetric preset: z-values run \(-1.806 \dots +1.806\) and \(E(Z)=0\), \(V(Z)=1\) — but skewness is still 0 only because X was already symmetric.</div>
+    </div>
+  </div>
+
+  <!-- =============== CHEBYSHEV =============== -->
+  <div class="card full">
+    <h2>Chebyshev: bound vs. reality</h2>
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>Chebyshev gives a <b>distribution-free upper limit</b> on the probability of landing far from the mean:
+      <span class="gloss" tabindex="0" data-tip="\(P(|X-\mu|\ge k\sigma) \le 1/k^2\). Holds for ANY distribution; for \(k\le1\) it is the trivial \(\le1\).">\(P(|X-\mu| \ge k\sigma) \le 1/k^2\)</span>.
+      You start on <i>Right-skew, \(k = 1.5\)</i> where the bound (0.444) sits safely <b>above</b> the real tail (0.083) — a clean visible gap. Slide k and confirm the real tail never breaks the bound.</p>
+    </div>
+    <label>\(k\) = <span id="kv" style="font-weight:700">1.5</span> &nbsp;(\(\sigma\)-distances from \(\mu\))</label>
+    <input type="range" id="k" min="1" max="3" step="0.1" value="1.5" oninput="draw()" style="width:100%">
+    <div class="grid" style="margin-top:8px">
+      <div class="stat"><div class="lab">Chebyshev bound \(1/k^2\)</div><div class="val" id="cheb">—</div></div>
+      <div class="stat"><div class="lab">Actual \(P(|X-\mu|\ge k\sigma)\)</div><div class="val" id="actual" style="color:var(--green)">—</div></div>
+    </div>
+    <div class="formula" id="chebformula"></div>
+    <p class="note" id="chebnote"></p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> At \(k=1.5\) on Right-skew the bound is 0.444 but the actual tail is only 0.083. Is the inequality broken or "wrong"?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer"><b>Neither — it is working exactly as intended.</b> Chebyshev only promises an <i>upper limit</i> that holds for <i>every</i> distribution, so it must be loose for any specific one. \(0.083 \le 0.444\) confirms the bound holds with room to spare; that looseness is precisely why Chebyshev is called a "rough" estimate. (At \(k=1\) the bound is the trivial "\(\le 1\)".)</div>
+    </div>
+  </div>
+
+</div>
+<script>
+const fsblue="#003366", fsgold="#b8860b", green="#14552d", muted="#5a6573", line="#e3e7ec";
+const vals=[0,1,2,3,4,5];
+let w=[5,3,2,1,0.6,0.4];   // default: Right-skew (so Chebyshev/median lessons land non-trivially)
+
+/* ---------- DPR-aware canvas setup ----------
+   Each canvas keeps a fixed DESIGN width/height (its HTML attributes).
+   We scale the backing store by devicePixelRatio and draw entirely in
+   the design (CSS-pixel) coordinate space. dims(canvas) returns {W,H}. */
+function setupCanvas(c){
+  const dpr=window.devicePixelRatio||1;
+  const W=c.dataset.dw?+c.dataset.dw:c.width;   // design width (CSS px)
+  const H=c.dataset.dh?+c.dataset.dh:c.height;  // design height (CSS px)
+  c.dataset.dw=W; c.dataset.dh=H;               // remember design size
+  c.width=Math.round(W*dpr);
+  c.height=Math.round(H*dpr);
+  c.style.height=(H*(c.clientWidth||W)/W)+"px"; // keep CSS aspect ratio
+  const ctx=c.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);            // 1 unit = 1 CSS px
+  return ctx;
+}
+function dims(c){return {W:+c.dataset.dw,H:+c.dataset.dh};}
+
+const mc=document.getElementById('mass');     let mx=setupCanvas(mc);
+const cdfC=document.getElementById('cdf');    let cdfX=setupCanvas(cdfC);
+const zC=document.getElementById('zchart');   let zX=setupCanvas(zC);
+
+function norm(){const s=w.reduce((a,b)=>a+b,0);return w.map(v=>v/s);}
+
+function moments(){
+  const f=norm();
+  const mu=vals.reduce((s,x,i)=>s+x*f[i],0);
+  const v=vals.reduce((s,x,i)=>s+(x-mu)**2*f[i],0);
+  const sd=Math.sqrt(v);
+  const m3=vals.reduce((s,x,i)=>s+(x-mu)**3*f[i],0);
+  const m4=vals.reduce((s,x,i)=>s+(x-mu)**4*f[i],0);
+  const skew=sd>0?m3/sd**3:0, kurt=sd>0?m4/sd**4:0;
+  // CDF
+  const cdf=[]; let c=0; f.forEach(fi=>{c+=fi;cdf.push(c);});
+  // median: two-sided rule, average the limits of the qualifying interval
+  const eps=1e-9; const qual=[];
+  vals.forEach((x,i)=>{
+    const Ple=cdf[i];
+    const Pge=1-(i>0?cdf[i-1]:0);
+    if(Ple>=0.5-eps && Pge>=0.5-eps) qual.push(x);
+  });
+  const med=qual.length?(Math.min(...qual)+Math.max(...qual))/2:vals[0];
+  return {f,mu,v,sd,skew,kurt,med,cdf};
+}
+
+/* ---------- Mass function (fixed 0..0.50 y-axis + labelled ticks) ---------- */
+const YMAX=0.50;
+function drawMass(){
+  const m=moments();const {W,H}=dims(mc);const pad=40, padR=14, padT=18;
+  mx.clearRect(0,0,W,H);
+  const plotW=W-pad-padR, plotH=H-pad-padT;
+  const bw=plotW/vals.length;
+  const yScale=p=>H-pad-(p/YMAX)*plotH;
+  // y grid + ticks
+  mx.strokeStyle=line; mx.fillStyle=muted; mx.font="10px sans-serif"; mx.textAlign="right";
+  [0,0.1,0.2,0.3,0.4,0.5].forEach(p=>{
+    const y=yScale(p);
+    mx.beginPath();mx.moveTo(pad,y);mx.lineTo(W-padR,y);mx.stroke();
+    mx.fillText(p.toFixed(2),pad-5,y+3);
+  });
+  // axis
+  mx.strokeStyle="#aab2bd";mx.beginPath();mx.moveTo(pad,H-pad);mx.lineTo(W-padR,H-pad);mx.stroke();
+  // bars
+  mx.textAlign="center";
+  vals.forEach((x,i)=>{
+    const fi=Math.min(m.f[i],YMAX);
+    const h=(fi/YMAX)*plotH;
+    const cx=pad+i*bw+bw/2;
+    mx.fillStyle=fsblue;mx.fillRect(pad+i*bw+8,H-pad-h,bw-16,h);
+    mx.font="11px sans-serif";
+    const valY=Math.min(H-pad-h-6,H-pad-6);
+    const labelY=Math.max(valY,padT+8);
+    // if the label got clamped down inside the dark-blue bar, draw it white for contrast
+    mx.fillStyle=(labelY>valY)?"#fff":"#1d2733";
+    mx.fillText(m.f[i].toFixed(2),cx,labelY);
+    mx.fillStyle=muted;mx.fillText("x="+x,cx,H-pad+15);
+  });
+  // mean line
+  const mpx=pad+(m.mu+0.5)/vals.length*plotW;
+  mx.strokeStyle=fsgold;mx.setLineDash([4,3]);mx.beginPath();mx.moveTo(mpx,padT);mx.lineTo(mpx,H-pad);mx.stroke();mx.setLineDash([]);
+  mx.fillStyle=fsgold;mx.font="bold 12px sans-serif";mx.fillText("μ",mpx,padT-4);
+  mx.textAlign="left";
+}
+
+/* ---------- CDF with hover readout ---------- */
+let cdfHoverX=null;
+function drawCdf(){
+  const m=moments();const {W,H}=dims(cdfC);const x=cdfX,pad=34;
+  x.clearRect(0,0,W,H);
+  x.strokeStyle="#aab2bd";x.beginPath();x.moveTo(pad,H-pad);x.lineTo(W-pad,H-pad);x.moveTo(pad,H-pad);x.lineTo(pad,pad);x.stroke();
+  const sx=v=>pad+(v+1)/(vals.length+1)*(W-2*pad), sy=p=>H-pad-p*(H-2*pad);
+  // y ticks 0,0.5,1 (textBaseline keeps 0 on the axis, not below it)
+  x.fillStyle=muted;x.font="10px sans-serif";x.textAlign="right";x.textBaseline="middle";
+  x.strokeStyle=line;
+  [0,0.5,1].forEach(p=>{x.beginPath();x.moveTo(pad,sy(p));x.lineTo(W-pad,sy(p));x.stroke();x.fillText(p.toFixed(1),pad-4,sy(p));});
+  x.textBaseline="alphabetic";x.textAlign="center";
+  // x ticks
+  vals.forEach(v=>x.fillText("x="+v,sx(v),H-pad+14));
+  // step curve
+  let cum=0,prev=0;x.strokeStyle=fsblue;x.lineWidth=2.5;x.beginPath();x.moveTo(sx(-1),sy(0));
+  vals.forEach((v,i)=>{x.lineTo(sx(v),sy(prev));cum+=m.f[i];x.lineTo(sx(v),sy(cum));prev=cum;});
+  x.lineTo(sx(vals.length),sy(1));x.stroke();x.lineWidth=1;
+  // hover readout: F at the hovered x
+  const read=document.getElementById('cdfread');
+  if(cdfHoverX!==null){
+    // map pixel back to nearest integer x on the grid
+    const xv=Math.round((cdfHoverX-pad)/(W-2*pad)*(vals.length+1)-1);
+    const xi=Math.max(0,Math.min(vals.length-1,xv));
+    const F=m.cdf[xi];
+    const gx=sx(vals[xi]);
+    x.strokeStyle=fsgold;x.setLineDash([4,3]);
+    x.beginPath();x.moveTo(gx,sy(0));x.lineTo(gx,sy(F));x.lineTo(pad,sy(F));x.stroke();x.setLineDash([]);
+    x.fillStyle=fsgold;x.beginPath();x.arc(gx,sy(F),3.5,0,7);x.fill();
+    read.textContent=`At x = ${vals[xi]}: F(x) = P(X ≤ ${vals[xi]}) = ${F.toFixed(3)}`+
+      (F<0.999?`  (so the ${F.toFixed(3)}-quantile is ≈ ${vals[xi]}).`:`.`);
+  }
+}
+
+/* ---------- Standardization chart (z-axis) ---------- */
+function drawZ(){
+  const m=moments();const {W,H}=dims(zC);const z=zX,pad=40,padT=22;
+  z.clearRect(0,0,W,H);
+  const plotW=W-2*pad, plotH=H-pad-padT;
+  const zvals = (m.sd>0)? vals.map(x=>(x-m.mu)/m.sd) : vals.map(()=>0);
+  const zmin=-3, zmax=3;
+  const sx=zz=>pad+(zz-zmin)/(zmax-zmin)*plotW;
+  const yScale=p=>H-pad-(p/YMAX)*plotH;
+  // y grid
+  z.strokeStyle=line;z.fillStyle=muted;z.font="10px sans-serif";z.textAlign="right";
+  [0,0.25,0.5].forEach(p=>{const y=yScale(p);z.beginPath();z.moveTo(pad,y);z.lineTo(W-pad,y);z.stroke();z.fillText(p.toFixed(2),pad-5,y+3);});
+  // axis + z ticks
+  z.strokeStyle="#aab2bd";z.beginPath();z.moveTo(pad,H-pad);z.lineTo(W-pad,H-pad);z.stroke();
+  z.fillStyle=muted;z.textAlign="center";
+  [-3,-2,-1,0,1,2,3].forEach(t=>{const gx=sx(t);z.beginPath();z.moveTo(gx,H-pad);z.lineTo(gx,H-pad+4);z.strokeStyle="#aab2bd";z.stroke();z.fillText("z="+t,gx,H-pad+15);});
+  // zero (μ) marker
+  z.strokeStyle=fsgold;z.setLineDash([4,3]);z.beginPath();z.moveTo(sx(0),padT);z.lineTo(sx(0),H-pad);z.stroke();z.setLineDash([]);
+  z.fillStyle=fsgold;z.font="bold 11px sans-serif";z.fillText("μ → 0",sx(0),padT-6);
+  // bars in z-space
+  const bw=plotW/(zmax-zmin); // 1 z-unit width
+  zvals.forEach((zz,i)=>{
+    if(zz<zmin||zz>zmax) return;
+    const fi=Math.min(m.f[i],YMAX);
+    const h=(fi/YMAX)*plotH;
+    const gx=sx(zz);
+    z.fillStyle=green;z.fillRect(gx-7,H-pad-h,14,h);
+    z.fillStyle="#1d2733";z.font="10px sans-serif";z.textAlign="center";
+    z.fillText("z="+zz.toFixed(2),gx,Math.max(H-pad-h-5,padT+6));
+  });
+  z.textAlign="left";
+}
+
+/* ---------- Master redraw ---------- */
+function draw(){
+  const m=moments();
+  document.getElementById('mu').textContent=m.mu.toFixed(3);
+  document.getElementById('var').textContent=m.v.toFixed(3);
+  document.getElementById('sd').textContent=m.sd.toFixed(3);
+  document.getElementById('skew').textContent=m.skew.toFixed(3);
+  document.getElementById('kurt').textContent=m.kurt.toFixed(3);
+  document.getElementById('med').textContent=Number.isInteger(m.med)?m.med.toFixed(0):m.med.toFixed(1);
+  const sh=m.skew>0.1?"Right-skewed (γ>0): long right tail — mean above median.":m.skew<-0.1?"Left-skewed (γ<0): long left tail — mean below median.":"≈ Symmetric (γ≈0): mean ≈ median.";
+  document.getElementById('shape').textContent=sh+` Kurtosis ${m.kurt.toFixed(2)} (non-excess; 3 = normal).`;
+  // live plugged-in formula (E(X)=Σ x f(x))
+  const terms=vals.map((x,i)=>`${x}·${m.f[i].toFixed(3)}`).join(" + ");
+  document.getElementById('formula').innerHTML=
+    `<b>E(X) = Σ x·f(x)</b> = ${terms} = <b>${m.mu.toFixed(3)}</b><br>`+
+    `<b>V(X) = E(X²) − μ²</b> = ${vals.reduce((s,x,i)=>s+x*x*m.f[i],0).toFixed(3)} − ${(m.mu*m.mu).toFixed(3)} = <b>${m.v.toFixed(3)}</b>`;
+
+  // standardization
+  const Ez=0, Vz=(m.sd>0?1:0); // analytically exact; show the computed numbers too
+  const zvals=(m.sd>0)?vals.map(x=>(x-m.mu)/m.sd):vals.map(()=>0);
+  const EzC=zvals.reduce((s,z,i)=>s+z*m.f[i],0);
+  const VzC=zvals.reduce((s,z,i)=>s+(z-EzC)**2*m.f[i],0);
+  document.getElementById('ez').textContent=EzC.toFixed(3);
+  document.getElementById('vz').textContent=VzC.toFixed(3);
+  document.getElementById('zformula').innerHTML=
+    `<b>Z = (X − μ)/σ = (X − ${m.mu.toFixed(2)}) / ${m.sd.toFixed(3)}</b> &nbsp;⇒&nbsp; `+
+    `E(Z) = <b>${EzC.toFixed(3)}</b>, &nbsp; V(Z) = <b>${VzC.toFixed(3)}</b> &nbsp;(always 0 and 1).`;
+
+  // chebyshev
+  const k=+document.getElementById('k').value;document.getElementById('kv').textContent=k.toFixed(1);
+  const bound=1/(k*k);
+  let actual=0;m.f.forEach((fi,i)=>{if(Math.abs(vals[i]-m.mu)>=k*m.sd-1e-12)actual+=fi;});
+  document.getElementById('cheb').textContent=bound.toFixed(3);
+  document.getElementById('actual').textContent=actual.toFixed(3);
+  document.getElementById('chebformula').innerHTML=
+    `<b>P(|X − μ| ≥ kσ) ≤ 1/k²</b>: &nbsp; kσ = ${k.toFixed(1)}·${m.sd.toFixed(3)} = ${(k*m.sd).toFixed(3)}. `+
+    `Bound 1/k² = <b>${bound.toFixed(3)}</b> ≥ actual <b>${actual.toFixed(3)}</b> ✓`;
+  const cn=document.getElementById('chebnote');
+  if(k<=1){
+    cn.textContent=`At k = 1 the bound is the trivial "≤ 1.000" — it says nothing. Push k above 1 to get a useful limit. The real tail (${actual.toFixed(3)}) is always ≤ the bound.`;
+  } else if(actual===0){
+    cn.textContent=`Bound ${bound.toFixed(3)} ≥ actual 0.000 — Chebyshev still holds (0 is ≤ anything). On this 6-point grid no value sits beyond k·σ = ${(k*m.sd).toFixed(2)}, so the tail is empty. Try Right-skew with a smaller k to see a non-zero tail under the bound.`;
+  } else {
+    cn.textContent=`Bound ${bound.toFixed(3)} ≥ actual ${actual.toFixed(3)}: the inequality holds with room to spare. The real tail is always ≤ the bound, often far below it — that gap is why Chebyshev is called "rough".`;
+  }
+
+  drawMass();drawCdf();drawZ();
+  renderBarBtns();
+}
+
+/* ---------- −/+ fallback controls (touch / no-mouse) ---------- */
+function renderBarBtns(){
+  const host=document.getElementById('barbtns');
+  if(host.childElementCount) return; // build once
+  vals.forEach((x,i)=>{
+    const wrap=document.createElement('span');
+    wrap.style.cssText="display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:6px;padding:1px 3px;";
+    wrap.innerHTML=`<button onclick="bump(${i},-1)" aria-label="decrease x=${x}">−</button>`+
+                   `<span style="font-size:11px;color:var(--muted)">x=${x}</span>`+
+                   `<button onclick="bump(${i},1)" aria-label="increase x=${x}">+</button>`;
+    host.appendChild(wrap);
+  });
+}
+function bump(i,dir){ w[i]=Math.max(0.05,w[i]+dir*0.5); draw(); }
+
+/* ---------- Drag (mouse + touch via Pointer Events) ---------- */
+let drag=null;
+function barIndexFromClientX(clientX){
+  const r=mc.getBoundingClientRect();const {W}=dims(mc);
+  const px=(clientX-r.left)*W/r.width;
+  const pad=40,padR=14,bw=(W-pad-padR)/vals.length;const i=Math.floor((px-pad)/bw);
+  return (i>=0&&i<vals.length)?i:null;
+}
+function updateBarFromClientY(clientY){
+  if(drag===null) return;
+  const r=mc.getBoundingClientRect();const {H}=dims(mc);
+  const py=(clientY-r.top)*H/r.height;
+  const pad=40,padT=18,plotH=H-pad-padT;
+  const prob=Math.max(0.005,((H-pad-py)/plotH)*YMAX);   // read pixel height as a probability (0..0.50)
+  // convert target probability back to a raw weight, holding the other weights fixed
+  const others=w.reduce((s,v,j)=>j===drag?s:s+v,0);
+  // prob = w[drag]/(w[drag]+others)  ->  w[drag] = prob*others/(1-prob)
+  const p=Math.min(prob,0.95);
+  w[drag]=Math.max(0.05,(p*others)/(1-p));
+  draw();
+}
+mc.addEventListener('pointerdown',e=>{
+  const i=barIndexFromClientX(e.clientX);
+  if(i!==null){drag=i; if(mc.setPointerCapture)mc.setPointerCapture(e.pointerId); updateBarFromClientY(e.clientY); e.preventDefault();}
+});
+mc.addEventListener('pointermove',e=>{if(drag!==null){updateBarFromClientY(e.clientY);e.preventDefault();}});
+mc.addEventListener('pointerup',()=>{drag=null;});
+mc.addEventListener('pointercancel',()=>{drag=null;});
+mc.addEventListener('pointerleave',()=>{drag=null;});
+
+/* ---------- CDF hover ---------- */
+function cdfHover(clientX){
+  const r=cdfC.getBoundingClientRect();const {W}=dims(cdfC);
+  cdfHoverX=(clientX-r.left)*W/r.width; drawCdf();
+}
+cdfC.addEventListener('pointermove',e=>cdfHover(e.clientX));
+cdfC.addEventListener('pointerdown',e=>cdfHover(e.clientX));
+cdfC.addEventListener('pointerleave',()=>{cdfHoverX=null;drawCdf();});
+
+function preset(kind){
+  if(kind==='sym')w=[1,2,3,3,2,1];
+  else if(kind==='rskew')w=[5,3,2,1,0.6,0.4];
+  else if(kind==='lskew')w=[0.4,0.6,1,2,3,5];
+  else w=[1,1,1,1,1,1];
+  draw();
+}
+
+/* ---------- Re-apply DPR scaling on resize (keeps charts crisp) ---------- */
+let rzTimer=null;
+window.addEventListener('resize',()=>{
+  clearTimeout(rzTimer);
+  rzTimer=setTimeout(()=>{
+    mx=setupCanvas(mc); cdfX=setupCanvas(cdfC); zX=setupCanvas(zC);
+    draw();
+  },120);
+});
+
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch.6 — Fundamentals of Probability</title>
+<link rel="stylesheet" href="../assets/shared.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/contrib/auto-render.min.js"></script>
+<style>
+  /* Page-local styling only. The shared header rules (incl. the Part-II
+     teal accent stripe) live in shared.css and are NOT re-declared here. */
+  .wrap{max-width:1000px;margin:18px auto;padding:0 18px;display:grid;grid-template-columns:1fr 1.2fr;gap:16px;}
+  .card.full{grid-column:1/3;}
+  h2{font-size:16px;color:var(--fsblue);margin:0 0 12px;}
+  h3{font-size:13px;color:var(--fsblue);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px;}
+  label{font-size:13px;color:#5a6573;display:block;margin:10px 0 2px;}
+  label .sub{display:block;color:#7a8493;font-size:11px;font-weight:400;margin-top:1px;}
+  input[type=range]{width:100%;}
+  .v{font-weight:700;color:var(--fsblue);}
+  .post{background:var(--grey);border-radius:10px;padding:14px;text-align:center;margin-top:8px;}
+  .post .big{font-size:32px;font-weight:800;color:var(--red);}
+  .post .lab{font-size:12px;color:#5a6573;text-transform:uppercase;letter-spacing:.5px;}
+  canvas{width:100%;height:auto;border:1px solid #e3e7ec;border-radius:8px;background:#fff;display:block;}
+  .legend{font-size:12px;color:#5a6573;margin-top:8px}
+  .sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:middle}
+  .note{font-size:12px;color:#5a6573;line-height:1.5;margin-top:8px}
+  .counts{font-size:12px;color:#5a6573;margin-top:8px;line-height:1.6}
+  .counts b{color:#1d2733}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+  .chip{font-size:12px;border:1px solid var(--line);background:#fff;border-radius:20px;padding:4px 11px;cursor:pointer;color:#5a6573;font-weight:600}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .opbar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+  .opbar button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .kpi{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .kpi .stat{flex:1;min-width:110px}
+  .formula{font-size:13px;line-height:1.7;color:#1d2733;background:var(--grey);border-radius:8px;padding:10px 12px;margin-top:8px}
+  .formula .step{display:block;margin:2px 0}
+  .formula .tp{color:var(--red);font-weight:700}
+  .formula .bt{color:#003366;font-weight:700}
+  .verdict{font-size:13px;font-weight:700;margin-top:8px;padding:8px 11px;border-radius:8px}
+  .verdict.ind{background:#e6f3ee;color:#0e7c66}
+  .verdict.dep{background:#fdeaea;color:#961e1e}
+  .scope{max-width:1000px;margin:14px auto 0;padding:0 18px}
+  .panelgrid{display:grid;grid-template-columns:1fr 1.1fr;gap:16px}
+  .panelgrid.flip{grid-template-columns:1.15fr 1fr}
+  @media(max-width:760px){
+    .wrap{grid-template-columns:1fr;}
+    .card.full{grid-column:auto;}
+    .panelgrid,.panelgrid.flip{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body data-chapter="6" data-part="II">
+<script src="../assets/site.js"></script>
+<header>
+  <h1>Chapter 6 · Fundamentals of Probability</h1>
+  <p>From sample spaces and set algebra to conditional probability, independence, total probability and Bayes — four hands-on panels.</p>
+</header>
+
+<div class="scope">
+  <div class="howto">
+    <h4>What to try</h4>
+    <p>This page now drills the <b>whole chapter</b>, not just Bayes. Work through the four cards top-to-bottom:
+    <b>(1)</b> build a sample space and read off a Laplace probability <span class="gloss" tabindex="0" data-tip="Laplace / classical probability: when every outcome is equally likely, \(P(A)=\) favourable outcomes \(\div\) total outcomes \(=|A|/|\Omega|\).">\(P=|A|/|\Omega|\)</span>;
+    <b>(2)</b> see how conditioning on B re-scales the world and when two events are
+    <span class="gloss" tabindex="0" data-tip="Independent: knowing B happened does not change \(P(A)\). Formally \(P(A\cap B)=P(A)\cdot P(B)\). NOT the same as disjoint.">independent</span>;
+    <b>(3)</b> add up a <span class="gloss" tabindex="0" data-tip="Total probability: split \(\Omega\) into a partition \(H_1\dots H_n\) (disjoint slices that fill \(\Omega\)), then \(P(A)=\sum P(A|H_j)\cdot P(H_j)\).">total probability</span> along a tree;
+    <b>(4)</b> invert the conditioning with Bayes on the famous cancer-screening puzzle.
+    Glossed (dotted) terms reveal a plain-English meaning on hover. Use the PDF study guide for the proofs of Kolmogorov's axioms K1–K3.</p>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- =========================================================
+       PANEL 1 — SAMPLE SPACE / SET ALGEBRA / LAPLACE
+       ========================================================= -->
+  <div class="card full">
+    <h2>1 · Sample space &amp; set algebra — one die</h2>
+    <p class="note" style="margin-top:0">Roll a fair die. The sample space is
+      <span class="gloss" tabindex="0" data-tip="Ω (Omega): the set of ALL possible elementary outcomes of the experiment. Here \(\Omega=\{1,2,3,4,5,6\}\).">\(\Omega\)</span>
+      = \(\{1,2,3,4,5,6\}\), with each face equally likely. Pick two events A and B, then choose a set operation. The shaded faces are the
+      <span class="gloss" tabindex="0" data-tip="Favourable outcomes: the elementary events that belong to the event you are measuring. Laplace probability = favourable \(\div\) total.">favourable</span> outcomes.</p>
+
+    <div class="panelgrid" id="setLayout">
+      <div>
+        <h3>Event A (faces)</h3>
+        <div class="chips" id="chipsA"></div>
+        <h3>Event B (faces)</h3>
+        <div class="chips" id="chipsB"></div>
+        <h3>Operation</h3>
+        <div class="opbar" id="opbar">
+          <button data-op="A">A</button>
+          <button data-op="B">B</button>
+          <button data-op="union" class="on">\(A\cup B\)</button>
+          <button data-op="inter">\(A\cap B\)</button>
+          <button data-op="compA">\(\bar{A}\) (not A)</button>
+          <button data-op="diff">\(A\setminus B\)</button>
+        </div>
+        <div class="kpi">
+          <div class="stat"><div class="lab">Favourable \(|\cdot|\)</div><div class="val" id="setFav">—</div></div>
+          <div class="stat"><div class="lab">Total \(|\Omega|\)</div><div class="val">6</div></div>
+          <div class="stat"><div class="lab">\(P=|\cdot|/|\Omega|\)</div><div class="val" id="setP">—</div></div>
+        </div>
+        <p class="formula" id="setFormula"></p>
+        <p class="note" id="setAdd"></p>
+      </div>
+      <div>
+        <canvas id="dieCv" width="440" height="320"></canvas>
+        <div class="legend">
+          <span class="sw" style="background:#0e7c66"></span>in the result (favourable)
+          <span class="sw" style="background:#cfd6e0"></span>not in the result
+        </div>
+      </div>
+    </div>
+
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>Set A = even {2,4,6} and B = {5,6}. Compare <b>\(A\cup B\)</b> with <b>\(A\cap B\)</b>. Notice
+        \(P(A\cup B)=P(A)+P(B)-P(A\cap B)\) (the <b>addition theorem</b>, K3 fixed up for overlap):
+        \(\tfrac12+\tfrac13-\tfrac16=\tfrac23\). Then try <b>\(\bar{A}\)</b> and check \(P(\bar{A})=1-P(A)\).</p>
+    </div>
+
+    <div class="selfcheck">
+      <p><b>Self-check.</b> With A = {2,4,6} and B = {1,3,5}, what is \(P(A\cup B)\), and why can you here add the probabilities directly?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(P(A\cup B)=1\). A and B are <b>disjoint</b> (\(A\cap B=\varnothing\)), so the overlap term is zero and Kolmogorov's K3 applies directly: \(P(A\cup B)=P(A)+P(B)=\tfrac12+\tfrac12=1\). Together they fill all of \(\Omega\), so the union is the certain event.</div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PANEL 2 — CONDITIONAL PROBABILITY & INDEPENDENCE
+       ========================================================= -->
+  <div class="card full">
+    <h2>2 · Conditional probability &amp; independence — one die</h2>
+    <p class="note" style="margin-top:0">
+      <span class="gloss" tabindex="0" data-tip="Conditional probability \(P(A|B)\): the chance of A once you KNOW B happened. Definition: \(P(A|B)=P(A\cap B)/P(B)\). You shrink the world down to B.">\(P(A\mid B)\)</span>
+      = \(P(A\cap B)/P(B)\): you throw away every outcome outside B, then ask what fraction of the survivors are in A.
+      Choose A and the condition B below.</p>
+
+    <div class="panelgrid">
+      <div>
+        <h3>Event A (faces)</h3>
+        <div class="chips" id="chipsCA"></div>
+        <h3>Condition B (faces)</h3>
+        <div class="chips" id="chipsCB"></div>
+        <div class="kpi">
+          <div class="stat"><div class="lab">\(P(A)\)</div><div class="val" id="cP_A">—</div></div>
+          <div class="stat"><div class="lab">\(P(B)\)</div><div class="val" id="cP_B">—</div></div>
+          <div class="stat"><div class="lab">\(P(A\cap B)\)</div><div class="val" id="cP_AB">—</div></div>
+        </div>
+        <div class="post" style="margin-top:10px">
+          <div class="lab">Conditional&nbsp; \(P(A\mid B)=P(A\cap B)/P(B)\)</div>
+          <div class="big" id="cP_AgB" style="color:var(--accent)">—</div>
+        </div>
+        <p class="formula" id="cFormula"></p>
+        <div class="verdict" id="cVerdict"></div>
+      </div>
+      <div>
+        <canvas id="condCv" width="440" height="320"></canvas>
+        <div class="legend">
+          <span class="sw" style="background:#0e7c66"></span>\(A\cap B\) (in A and in B)
+          <span class="sw" style="background:#a7d3c8"></span>B only (the conditioned world)
+          <span class="sw" style="background:#e7b85c"></span>A only (outside the condition)
+          <span class="sw" style="background:#eef1f5"></span>neither
+        </div>
+        <p class="note">Once we condition on B, only the green + light-teal faces remain. The conditional probability is the green slice of <b>that</b> shrunken world.</p>
+      </div>
+    </div>
+
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>Start at the default: A = even {2,4,6}, B = {5,6}. Here \(P(\text{even}\mid B)=\tfrac12=P(\text{even})\), so the badge is already green — A and B are <b>independent</b>: knowing the roll is 5 or 6 tells you nothing about "even". Now set B = {1,2,3}: you get \(P(\text{even}\mid B)=\tfrac13\ne\tfrac12\), so the badge turns red and A and B are <b>dependent</b>. Independence is not "no overlap"; it is "B tells you nothing about A".</p>
+    </div>
+
+    <div class="selfcheck">
+      <p><b>Self-check.</b> A = {6}. You condition on B = even = {2,4,6}. Does \(P(\{6\}\mid\text{even})\) go up, and are the two events independent?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(P(\{6\}\mid\text{even})=P(\{6\})/P(\text{even})=(1/6)/(1/2)=\) <b>1/3</b>, up from 1/6. They are <b>dependent</b>: \(P(A)\cdot P(B)=(1/6)(1/2)=1/12\), but \(P(A\cap B)=1/6\ne 1/12\). Knowing the roll is even genuinely changes the chance it is a six.</div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PANEL 3 — TOTAL PROBABILITY TREE  (die -> drawer -> ball)
+       ========================================================= -->
+  <div class="card full">
+    <h2>3 · Total probability — the die → drawer → ball tree</h2>
+    <p class="note" style="margin-top:0">A two-stage experiment from the deck. First roll a die to pick a drawer (the
+      <span class="gloss" tabindex="0" data-tip="Partition \(H_1,\dots,H_n\): events that are pairwise disjoint and together fill \(\Omega\). Exactly one of them must happen. Here: which drawer you land in.">partition</span>
+      \(D_1/D_2/D_3\)), then draw one ball. Multiply along each path, then add the white leaves:
+      <span class="gloss" tabindex="0" data-tip="Theorem of total probability: \(P(A)=\sum_j P(A|H_j)\cdot P(H_j)\). Average the conditional probabilities, weighted by how likely each branch is.">\(P(A)=\sum P(A|H_j)\cdot P(H_j)\)</span>.
+      Drag the slider to change which drawer the die points to and watch the total move.</p>
+
+    <div class="panelgrid flip">
+      <div>
+        <canvas id="treeCv" width="470" height="340"></canvas>
+        <div class="legend">
+          <span class="sw" style="background:#0e7c66"></span>white-ball leaf (counts toward the total)
+          <span class="sw" style="background:#9aa6b8"></span>black-ball leaf
+        </div>
+      </div>
+      <div>
+        <label>How many die faces send you to drawer \(D_1\) = <span class="v" id="d1v">3</span> of 6
+          <span class="sub">\(D_1\) holds 14 white / 6 black · the remaining faces are shared between \(D_2\) (2w/8b) and \(D_3\) (3w/7b), with \(D_2\) taking the extra when an odd number is left — read each branch's n/6 off the tree</span>
+        </label>
+        <input type="range" id="treeSlider" min="0" max="6" step="1" value="3" oninput="updTree()">
+        <div class="post" style="margin-top:10px">
+          <div class="lab">\(P(\text{white ball})\)</div>
+          <div class="big" id="treeP" style="color:var(--accent)">—</div>
+        </div>
+        <p class="formula" id="treeFormula"></p>
+      </div>
+    </div>
+
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>Leave the slider at the deck default (3 faces \(\to D_1\)). The three white leaves are
+        \(\tfrac{14}{20}\cdot\tfrac36+\tfrac{2}{10}\cdot\tfrac26+\tfrac{3}{10}\cdot\tfrac16=\) <b>28/60 = 0.4667</b>. Now drag the slider to 6: every roll lands in \(D_1\), so \(P(\text{white})\) collapses to \(D_1\)'s own rate \(14/20=0.70\). The total probability is just a weighted average of the branch rates.</p>
+    </div>
+
+    <div class="selfcheck">
+      <p><b>Self-check.</b> The three drawer rates are 0.70, 0.20, 0.30, whose plain average is 0.40. Why is the overall \(P(\text{white})=0.467\) <i>above</i> that plain average of 0.40?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Because the weights are unequal. With 3 faces \(\to D_1\), \(P(D_1)=3/6=\tfrac12\) carries the most weight, while \(D_2\) and \(D_3\) get only 2/6 and 1/6. Total probability <b>weights each conditional rate by how likely its branch is</b>: the high-weight \(D_1\) (rate 0.70) pulls the average up. It is not the plain mean \((0.70+0.20+0.30)/3=0.40\).</div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PANEL 4 — BAYES  (the original cancer-screening widget)
+       ========================================================= -->
+  <div class="card">
+    <h2>4 · Bayes — cancer screening</h2>
+    <p class="note" style="margin-top:0">Inverting the conditioning: the lab knows \(P(+\mid\text{disease})\); <b>you</b> want \(P(\text{disease}\mid +)\). Bayes turns one into the other by weighting with the prior. A test that catches 95% of sick people can still leave a positive result <i>probably</i> a false alarm — watch the posterior.</p>
+
+    <label>Prevalence
+      <span class="gloss" tabindex="0" data-tip="Prevalence = how common the disease is in the whole population, before any test. This is the prior / a-priori probability \(P(A)\).">\(P(\text{disease})\)</span>
+      = <span class="v" id="pv">2.0</span>%
+      <span class="sub">how common the disease is, before testing (the prior)</span>
+    </label>
+    <input type="range" id="prev" min="0.1" max="50" step="0.1" value="2" oninput="upd()">
+
+    <label>Sensitivity
+      <span class="gloss" tabindex="0" data-tip="Sensitivity = of the people who ARE sick, the % the test correctly flags positive. \(P(+|\text{disease})\).">\(P(+\mid\text{disease})\)</span>
+      = <span class="v" id="sv">95</span>%
+      <span class="sub">of sick people, the % the test correctly flags</span>
+    </label>
+    <input type="range" id="sens" min="50" max="100" step="1" value="95" oninput="upd()">
+
+    <label>Specificity
+      <span class="gloss" tabindex="0" data-tip="Specificity = of the people who are HEALTHY, the % the test correctly clears (negative). \(P(-|\text{healthy})\).">\(P(-\mid\text{healthy})\)</span>
+      = <span class="v" id="spv">90</span>%
+      <span class="sub">of healthy people, the % correctly cleared</span>
+    </label>
+    <input type="range" id="spec" min="50" max="100" step="1" value="90" oninput="upd()">
+
+    <div class="post">
+      <div class="lab">
+        <span class="gloss" tabindex="0" data-tip="Posterior (a-posteriori) = your real chance of being sick AFTER seeing a positive test. \(P(\text{disease}|+)\).">Posterior</span>
+        &nbsp;\(P(\text{disease}\mid +\text{test})\)
+      </div>
+      <div class="big" id="post">—</div>
+    </div>
+    <div class="post" style="margin-top:8px">
+      <div class="lab">\(P(\text{disease}\mid -\text{test})\)</div>
+      <div class="big" id="postn" style="font-size:24px;color:var(--green)">—</div>
+    </div>
+    <p class="formula" id="formula"></p>
+
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Predict first: with the defaults, why does a 95%-sensitive positive test still mean only ~16% chance of cancer? Then drag prevalence from 2% down to 0.5% — does a positive test become more or less trustworthy?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Healthy people vastly outnumber sick ones (98% vs 2%), so even a small 10% false-positive rate produces <b>980</b> false alarms vs only <b>190</b> true positives per 10,000 — the true positives are swamped. That is <b>base-rate neglect</b>: you must weight sensitivity by the tiny prior. Dragging prevalence down to 0.5% makes the disease rarer, so a positive test becomes <i>less</i> trustworthy — the posterior falls further.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Natural frequencies — 10 000 people</h2>
+    <p class="note" style="margin-top:0">Counting real people is far easier than multiplying probabilities. Out of 10,000, see how many positive-testers are actually sick — this is the trick that defeats base-rate neglect.</p>
+    <canvas id="grid" width="500" height="380"></canvas>
+    <div class="counts" id="counts"></div>
+    <div class="legend">
+      <span class="sw" style="background:#961e1e"></span>sick &amp; test+ (true pos)
+      <span class="sw" style="background:#e7a6a6"></span>sick &amp; test− (false neg)
+      <span class="sw" style="background:#b48c28"></span>healthy &amp; test+ (false pos)
+      <span class="sw" style="background:#8fa0bb"></span>healthy &amp; test− (true neg)
+    </div>
+    <p class="note">Among all the test-positive dots (red + gold), only the <b>red</b> are truly sick. That ratio IS the posterior. <span id="lowPrevNote"></span></p>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Retina-crisp canvas helper.
+   Captures each canvas's DESIGN (CSS-pixel) size from its width/height
+   attributes, scales the backing store by devicePixelRatio, and exposes
+   the design size as cv._w / cv._h so ALL draw code uses CSS-pixel
+   coordinates. Re-applies on resize. Charts render identically, sharper.
+   ============================================================ */
+function setupHiDPI(cv){
+  const dpr = window.devicePixelRatio || 1;
+  // Design size = the original width/height attributes (logical px).
+  if(cv._w === undefined){ cv._w = cv.width; cv._h = cv.height; }
+  const w = cv._w, h = cv._h;
+  cv.width  = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  cv.style.aspectRatio = w + ' / ' + h;   // keep CSS layout box proportional
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // 1 unit = 1 CSS pixel
+  return ctx;
+}
+
+/* ------------------------------------------------------------------
+   PANEL 1 — sample space / set algebra / Laplace
+   ------------------------------------------------------------------ */
+const dieCv = document.getElementById('dieCv');
+let dieCtx = setupHiDPI(dieCv);
+let setA = new Set([2,4,6]);
+let setB = new Set([5,6]);
+let setOp = 'union';
+
+function buildChips(containerId, set, onchange){
+  const c = document.getElementById(containerId);
+  c.innerHTML = '';
+  for(let f=1; f<=6; f++){
+    const b = document.createElement('span');
+    b.className = 'chip' + (set.has(f) ? ' on' : '');
+    b.textContent = f;
+    b.onclick = () => {
+      if(set.has(f)) set.delete(f); else set.add(f);
+      b.classList.toggle('on');
+      onchange();
+    };
+    c.appendChild(b);
+  }
+}
+function resultSet(){
+  const all=[1,2,3,4,5,6];
+  switch(setOp){
+    case 'A':     return new Set(setA);
+    case 'B':     return new Set(setB);
+    case 'union': return new Set([...setA, ...setB]);
+    case 'inter': return new Set(all.filter(f=>setA.has(f)&&setB.has(f)));
+    case 'compA': return new Set(all.filter(f=>!setA.has(f)));
+    case 'diff':  return new Set(all.filter(f=>setA.has(f)&&!setB.has(f)));
+  }
+}
+function opLabel(){
+  return {A:'A',B:'B',union:'A ∪ B',inter:'A ∩ B',compA:'Ā',diff:'A \\ B'}[setOp];
+}
+function frac(n){ // pretty fraction over 6, reduced
+  if(n===0) return '0';
+  if(n===6) return '1';
+  const g=(a,b)=>b?g(b,a%b):a, d=g(n,6);
+  return (n/d)+'/'+(6/d);
+}
+function drawDie(){
+  const W=dieCv._w, H=dieCv._h;
+  dieCtx.clearRect(0,0,W,H);
+  const res = resultSet();
+  const cols=3, rows=2, padX=24, padY=22;
+  const cw=(W-padX*2)/cols, ch=(H-padY*2)/rows;
+  for(let f=1; f<=6; f++){
+    const i=f-1, col=i%cols, row=Math.floor(i/cols);
+    const x=padX+col*cw+8, y=padY+row*ch+8, w=cw-16, h=ch-16;
+    const inRes = res.has(f);
+    dieCtx.fillStyle = inRes ? '#0e7c66' : '#cfd6e0';
+    roundRect(dieCtx,x,y,w,h,12); dieCtx.fill();
+    // pips
+    dieCtx.fillStyle = inRes ? '#ffffff' : '#7a8493';
+    drawPips(dieCtx, f, x, y, w, h);
+  }
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function drawPips(ctx,n,x,y,w,h){
+  const cx=x+w/2, cy=y+h/2, dx=w*0.26, dy=h*0.26, r=Math.min(w,h)*0.07;
+  const P={
+    L:[cx-dx,cy-dy], R:[cx+dx,cy+dy],
+    TL:[cx-dx,cy-dy], TR:[cx+dx,cy-dy],
+    BL:[cx-dx,cy+dy], BR:[cx+dx,cy+dy],
+    ML:[cx-dx,cy], MR:[cx+dx,cy], C:[cx,cy]
+  };
+  const layout={
+    1:[P.C], 2:[P.TL,P.BR], 3:[P.TL,P.C,P.BR],
+    4:[P.TL,P.TR,P.BL,P.BR], 5:[P.TL,P.TR,P.C,P.BL,P.BR],
+    6:[P.TL,P.TR,P.ML,P.MR,P.BL,P.BR]
+  };
+  layout[n].forEach(p=>{ ctx.beginPath(); ctx.arc(p[0],p[1],r,0,Math.PI*2); ctx.fill(); });
+}
+function updSet(){
+  // sync op button highlight
+  document.querySelectorAll('#opbar button').forEach(b=>{
+    b.classList.toggle('on', b.dataset.op===setOp);
+  });
+  const res = resultSet();
+  const fav = res.size, P = fav/6;
+  document.getElementById('setFav').textContent = fav;
+  document.getElementById('setP').textContent = frac(fav)+' = '+P.toFixed(3);
+  // formula line
+  const fmt=s=>'{'+[...s].sort((a,b)=>a-b).join(',')+'}';
+  document.getElementById('setFormula').innerHTML =
+    `A = ${fmt(setA)} &nbsp; B = ${fmt(setB)}<br>`+
+    `<b>${opLabel()}</b> = ${fmt(res)} &nbsp;→&nbsp; P = |${opLabel()}| / |Ω| = ${fav}/6 = <b>${P.toFixed(3)}</b>`;
+  // addition-theorem footnote when showing the union
+  const add=document.getElementById('setAdd');
+  if(setOp==='union'){
+    const pa=setA.size/6, pb=setB.size/6;
+    const inter=[1,2,3,4,5,6].filter(f=>setA.has(f)&&setB.has(f)).length/6;
+    add.innerHTML = `Addition theorem: P(A∪B) = P(A)+P(B)−P(A∩B) = ${(pa).toFixed(3)} + ${(pb).toFixed(3)} − ${(inter).toFixed(3)} = <b>${(pa+pb-inter).toFixed(3)}</b>.`;
+  } else if(setOp==='compA'){
+    add.innerHTML = `Complement rule: P(Ā) = 1 − P(A) = 1 − ${(setA.size/6).toFixed(3)} = <b>${(1-setA.size/6).toFixed(3)}</b>.`;
+  } else { add.textContent=''; }
+  drawDie();
+}
+buildChips('chipsA', setA, updSet);
+buildChips('chipsB', setB, updSet);
+document.querySelectorAll('#opbar button').forEach(b=>{
+  b.onclick=()=>{ setOp=b.dataset.op; updSet(); };
+});
+
+/* ------------------------------------------------------------------
+   PANEL 2 — conditional probability & independence
+   ------------------------------------------------------------------ */
+const condCv = document.getElementById('condCv');
+let condCtx = setupHiDPI(condCv);
+let cA = new Set([2,4,6]);
+let cB = new Set([5,6]);
+
+function drawCond(){
+  const W=condCv._w, H=condCv._h;
+  condCtx.clearRect(0,0,W,H);
+  const cols=3, rows=2, padX=24, padY=22;
+  const cw=(W-padX*2)/cols, ch=(H-padY*2)/rows;
+  for(let f=1; f<=6; f++){
+    const i=f-1, col=i%cols, row=Math.floor(i/cols);
+    const x=padX+col*cw+8, y=padY+row*ch+8, w=cw-16, h=ch-16;
+    const inA=cA.has(f), inB=cB.has(f);
+    let fill, pip;
+    if(inA&&inB){ fill='#0e7c66'; pip='#fff'; }
+    else if(inB){ fill='#a7d3c8'; pip='#1d2733'; }
+    else if(inA){ fill='#e7b85c'; pip='#1d2733'; }
+    else { fill='#eef1f5'; pip='#9aa6b8'; }
+    condCtx.fillStyle=fill; roundRect(condCtx,x,y,w,h,12); condCtx.fill();
+    // outline the conditioned world B
+    if(inB){ condCtx.strokeStyle='#0e7c66'; condCtx.lineWidth=2.5; roundRect(condCtx,x,y,w,h,12); condCtx.stroke(); }
+    condCtx.fillStyle=pip; drawPips(condCtx,f,x,y,w,h);
+  }
+}
+function updCond(){
+  const all=[1,2,3,4,5,6];
+  const pa=cA.size/6, pb=cB.size/6;
+  const inter=all.filter(f=>cA.has(f)&&cB.has(f)).length/6;
+  document.getElementById('cP_A').textContent  = frac(cA.size)+' = '+pa.toFixed(3);
+  document.getElementById('cP_B').textContent  = frac(cB.size)+' = '+pb.toFixed(3);
+  document.getElementById('cP_AB').textContent = frac(all.filter(f=>cA.has(f)&&cB.has(f)).length)+' = '+inter.toFixed(3);
+  const big=document.getElementById('cP_AgB');
+  const fm=document.getElementById('cFormula');
+  const vd=document.getElementById('cVerdict');
+  if(pb===0){
+    big.textContent='undefined';
+    fm.innerHTML='P(A|B) is undefined when P(B)=0 — you cannot condition on an impossible event.';
+    vd.className='verdict dep'; vd.textContent='Pick at least one face for the condition B.';
+    drawCond(); return;
+  }
+  const cond=inter/pb;
+  big.textContent=(cond*100).toFixed(1)+'%';
+  fm.innerHTML =
+    `P(A|B) = P(A∩B) / P(B) = ${inter.toFixed(3)} / ${pb.toFixed(3)} = <b>${cond.toFixed(3)}</b>`;
+  // independence test: P(A∩B) == P(A)P(B)?
+  const indep = Math.abs(inter - pa*pb) < 1e-9;
+  if(indep){
+    vd.className='verdict ind';
+    vd.innerHTML=`Independent ✓ &nbsp; P(A∩B)=${inter.toFixed(3)} = P(A)·P(B)=${(pa*pb).toFixed(3)}, and P(A|B)=P(A)=${pa.toFixed(3)}. Knowing B tells you nothing about A.`;
+  } else {
+    vd.className='verdict dep';
+    vd.innerHTML=`Dependent ✗ &nbsp; P(A∩B)=${inter.toFixed(3)} ≠ P(A)·P(B)=${(pa*pb).toFixed(3)}. Conditioning on B moved P(A) from ${pa.toFixed(3)} to ${cond.toFixed(3)}.`;
+  }
+  drawCond();
+}
+buildChips('chipsCA', cA, updCond);
+buildChips('chipsCB', cB, updCond);
+
+/* ------------------------------------------------------------------
+   PANEL 3 — total-probability tree (die -> drawer -> ball)
+   Deck: D1 14w/6b, D2 2w/8b, D3 3w/7b. d1 faces -> D1,
+   remaining faces split as evenly as possible between D2 and D3.
+   ------------------------------------------------------------------ */
+const treeCv = document.getElementById('treeCv');
+let treeCtx = setupHiDPI(treeCv);
+
+function drawerSplit(d1faces){
+  const rest = 6 - d1faces;
+  const d2 = Math.ceil(rest/2);
+  const d3 = rest - d2;
+  return [d1faces, d2, d3];          // faces per drawer, sums to 6
+}
+function updTree(){
+  const d1faces = +document.getElementById('treeSlider').value;
+  document.getElementById('d1v').textContent = d1faces;
+  const faces = drawerSplit(d1faces);
+  const pDrawer = faces.map(f=>f/6);
+  const whiteRate = [14/20, 2/10, 3/10];
+  const blackRate = [6/20, 8/10, 7/10];
+  let pWhite = 0;
+  for(let k=0;k<3;k++) pWhite += whiteRate[k]*pDrawer[k];
+  document.getElementById('treeP').textContent = pWhite.toFixed(4);
+  // worked formula
+  const parts = [];
+  for(let k=0;k<3;k++){
+    if(faces[k]===0) continue;
+    parts.push(`<span class="step"><b>D${k+1}</b>: P(white|D${k+1})·P(D${k+1}) = ${whiteRate[k].toFixed(2)} · ${faces[k]}/6 = ${(whiteRate[k]*pDrawer[k]).toFixed(4)}</span>`);
+  }
+  document.getElementById('treeFormula').innerHTML =
+    parts.join('') + `<span class="step" style="border-top:1px solid var(--line);padding-top:4px">P(white) = Σ = <b>${pWhite.toFixed(4)}</b></span>`;
+  drawTree(faces, whiteRate, blackRate);
+}
+function drawTree(faces, whiteRate, blackRate){
+  const W=treeCv._w, H=treeCv._h;
+  treeCtx.clearRect(0,0,W,H);
+  treeCtx.font='12px -apple-system,Segoe UI,Roboto,Arial,sans-serif';
+  treeCtx.textBaseline='middle';
+  const rootX=34, rootY=H/2;
+  // root node
+  treeCtx.fillStyle='#003366';
+  treeCtx.beginPath(); treeCtx.arc(rootX,rootY,7,0,Math.PI*2); treeCtx.fill();
+  treeCtx.fillStyle='#5a6573'; treeCtx.textAlign='center';
+  treeCtx.fillText('roll', rootX, rootY-16);
+  const drawerX=185, leafX=W-34;
+  const names=['D1','D2','D3'];
+  // vertical positions for the three drawers
+  const dy=[H*0.20, H*0.50, H*0.80];
+  for(let k=0;k<3;k++){
+    if(faces[k]===0) continue;
+    const dyk=dy[k];
+    // edge root -> drawer
+    treeCtx.strokeStyle='#c5ccd6'; treeCtx.lineWidth=1.5;
+    treeCtx.beginPath(); treeCtx.moveTo(rootX+7,rootY); treeCtx.lineTo(drawerX-22,dyk); treeCtx.stroke();
+    // edge label P(drawer)
+    treeCtx.fillStyle='#5a6573'; treeCtx.textAlign='center';
+    treeCtx.fillText(faces[k]+'/6', (rootX+drawerX)/2, (rootY+dyk)/2 - 8);
+    // drawer node
+    treeCtx.fillStyle='#5a6573';
+    roundRect(treeCtx, drawerX-22, dyk-13, 44, 26, 7); treeCtx.fill();
+    treeCtx.fillStyle='#fff'; treeCtx.fillText(names[k], drawerX, dyk);
+    // two leaves: white then black
+    const leafY=[dyk-22, dyk+22];
+    const rates=[whiteRate[k], blackRate[k]];
+    const cols=['#0e7c66','#9aa6b8'];
+    const labs=['white','black'];
+    for(let j=0;j<2;j++){
+      treeCtx.strokeStyle='#dbe0e8'; treeCtx.lineWidth=1.4;
+      treeCtx.beginPath(); treeCtx.moveTo(drawerX+22,dyk); treeCtx.lineTo(leafX-30,leafY[j]); treeCtx.stroke();
+      treeCtx.fillStyle=cols[j];
+      treeCtx.beginPath(); treeCtx.arc(leafX-22,leafY[j],6,0,Math.PI*2); treeCtx.fill();
+      treeCtx.fillStyle='#5a6573'; treeCtx.textAlign='left';
+      treeCtx.fillText(rates[j].toFixed(2), leafX-12, leafY[j]);
+    }
+  }
+}
+
+/* ------------------------------------------------------------------
+   PANEL 4 — Bayes (original cancer-screening widget, dpr-sharpened)
+   ------------------------------------------------------------------ */
+const g = document.getElementById('grid');
+let gx = setupHiDPI(g);
+function upd(){
+  const prev=+document.getElementById('prev').value/100;
+  const sens=+document.getElementById('sens').value/100;
+  const spec=+document.getElementById('spec').value/100;
+  document.getElementById('pv').textContent=(prev*100).toFixed(1);
+  document.getElementById('sv').textContent=(sens*100).toFixed(0);
+  document.getElementById('spv').textContent=(spec*100).toFixed(0);
+  const pPos=sens*prev+(1-spec)*(1-prev);
+  const post=sens*prev/pPos;
+  const pNeg=(1-sens)*prev+spec*(1-prev);
+  const postn=(1-sens)*prev/pNeg;
+  document.getElementById('post').textContent=(post*100).toFixed(2)+"%";
+  document.getElementById('postn').textContent=(postn*100).toFixed(2)+"%";
+  // Clean Bayes notation matching the study guide, top = true positives, bottom = all positives
+  const top=sens*prev, bot=pPos;
+  document.getElementById('formula').innerHTML=
+    `<span class="step">P(disease | +) = P(+|disease)·P(disease) / [ P(+|disease)·P(disease) + P(+|healthy)·P(healthy) ]</span>`+
+    `<span class="step"><span class="tp">top = true positives</span> = ${sens.toFixed(2)}·${prev.toFixed(3)} = ${top.toFixed(4)}</span>`+
+    `<span class="step"><span class="bt">bottom = all positives</span> = ${top.toFixed(4)} + ${((1-spec)*(1-prev)).toFixed(4)} = ${bot.toFixed(4)}</span>`+
+    `<span class="step">P(disease | +) = ${top.toFixed(4)} / ${bot.toFixed(4)} = <b>${(post*100).toFixed(2)}%</b></span>`;
+  // low-prevalence visual caveat
+  document.getElementById('lowPrevNote').textContent =
+    prev < 0.012 ? 'At this rarity each dot = 5 people, so the tiny sick group nearly vanishes — trust the number over the picture.' : '';
+  drawGrid(prev,sens,spec);
+}
+function drawGrid(prev,sens,spec){
+  const W=g._w, H=g._h;                   // design (CSS-pixel) size
+  gx.clearRect(0,0,W,H);
+  const cols=50,rows=40,total=2000;      // 2000 dots
+  const people=10000;                    // representing 10 000 people
+  const perDot=people/total;             // 1 dot = 5 people
+  const r=4, gapx=W/cols, gapy=H/rows;
+  // Allocate all four buckets from ONE rounded total so they always sum to `total`.
+  const sick=Math.round(prev*total);
+  const healthy=total-sick;
+  const truePos=Math.round(sens*sick);
+  const falseNeg=sick-truePos;
+  const falsePos=Math.round((1-spec)*healthy);
+  const trueNeg=healthy-falsePos;
+  let cats=[];
+  for(let i=0;i<truePos;i++)cats.push("#961e1e");
+  for(let i=0;i<falseNeg;i++)cats.push("#e7a6a6");
+  for(let i=0;i<falsePos;i++)cats.push("#b48c28");
+  for(let i=0;i<trueNeg;i++)cats.push("#8fa0bb");
+  for(let i=0;i<total;i++){
+    const col=i%cols, row=Math.floor(i/cols);
+    gx.fillStyle=cats[i]||"#8fa0bb";
+    gx.beginPath();gx.arc(col*gapx+gapx/2,row*gapy+gapy/2,r,0,Math.PI*2);gx.fill();
+  }
+  const fmt=n=>Math.round(n*perDot).toLocaleString();
+  document.getElementById('counts').innerHTML=
+    `<b>1 dot = ${perDot} people</b> &nbsp;·&nbsp; counts (of 10,000 people):<br>`+
+    `<span style="color:#961e1e">&#9679;</span> true pos <b>${fmt(truePos)}</b> &nbsp; `+
+    `<span style="color:#e7a6a6">&#9679;</span> false neg <b>${fmt(falseNeg)}</b> &nbsp; `+
+    `<span style="color:#b48c28">&#9679;</span> false pos <b>${fmt(falsePos)}</b> &nbsp; `+
+    `<span style="color:#8fa0bb">&#9679;</span> true neg <b>${fmt(trueNeg)}</b>`;
+}
+
+/* ---- Re-apply DPR transform on resize so charts stay crisp -------- */
+let resizeT;
+window.addEventListener('resize', ()=>{
+  clearTimeout(resizeT);
+  resizeT=setTimeout(()=>{
+    dieCtx  = setupHiDPI(dieCv);
+    condCtx = setupHiDPI(condCv);
+    treeCtx = setupHiDPI(treeCv);
+    gx      = setupHiDPI(g);
+    updSet(); updCond(); updTree(); upd();
+  },120);
+});
+
+/* ---- initial render --------------------------------------------- */
+updSet();
+updCond();
+updTree();
+upd();
+</script>
+</body>
+</html>

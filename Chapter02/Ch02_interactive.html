@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch.2 — Location &amp; Dispersion Lab</title>
+<link rel="stylesheet" href="../assets/shared.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/contrib/auto-render.min.js"></script>
+<style>
+  /* Page-specific rules only; the palette, page shell, .card, .stat,
+     buttons, .note, .howto, .selfcheck and .gloss all come from shared.css. */
+  .wrap{max-width:1060px;margin:18px auto;padding:0 18px;}
+  .card{margin-bottom:16px;}
+  canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer;display:block;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+  .controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px;font-size:13px;}
+  .controls input[type=range]{vertical-align:middle;}
+  .stat .frm{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.35;}
+  .stat.red .val{color:var(--red);} .stat.gold .val{color:var(--fsgold);}
+  /* Two-column with/without comparison */
+  .cmp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px;}
+  .cmp>div{padding:7px 10px;border-bottom:1px solid var(--line);}
+  .cmp .h{font-weight:700;background:var(--grey);color:var(--fsblue);font-size:12px;text-transform:uppercase;letter-spacing:.4px;}
+  .cmp .rl{color:var(--muted);}
+  .cmp .wstar{background:color-mix(in srgb, var(--red) 7%, #fff);}
+  .cmp .moved{color:var(--red);font-weight:700;}
+  .cmp .same{color:var(--green);font-weight:700;}
+  .mini{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .mini .out{background:var(--grey);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5;}
+  .mini .out b{color:var(--fsblue);}
+  .mini label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px;}
+  .mini input[type=text]{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:7px;font-size:13px;}
+  .formula{font-size:14px;color:var(--ink);background:var(--grey);border-radius:7px;padding:6px 10px;display:inline-block;margin:4px 0;}
+  .legend{font-size:12px;color:var(--muted);}
+  .legend b.m{color:#003366;} .legend b.md{color:#b48c28;} .legend b.st{color:#961e1e;}
+  @media(max-width:760px){ .cmp{grid-template-columns:1fr 1fr 1fr;font-size:12px;} .mini{grid-template-columns:1fr;} }
+</style>
+</head>
+<body data-chapter="2" data-part="I">
+<script src="../assets/site.js"></script>
+<header>
+  <h1>Chapter 2 · Location &amp; Dispersion Lab</h1>
+  <p>Build a data set, then watch every location &amp; dispersion measure react — and see exactly how a single outlier moves each one.</p>
+</header>
+<div class="wrap">
+
+  <!-- ===== TOP GUIDANCE ===== -->
+  <div class="card">
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>1 · Drag the red <b style="color:#961e1e">★</b> outlier far to the right. Watch the <b style="color:#003366">mean</b> line chase it while the <b style="color:#b48c28">median</b> line barely moves — that is robustness.</p>
+      <p>2 · Click an empty part of the axis to <b>add</b> a point; click <b>on</b> a dot to drag it; use <b>Reset</b> for the deck's 20-value example, <b>Clear</b> for a blank canvas.</p>
+      <p>3 · Read the “with ★ vs without ★” table below the chart: the table tells you which measures are <span style="color:#961e1e;font-weight:700">sensitive</span> and which are <span style="color:#14552d;font-weight:700">robust</span>.</p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> The default data are the deck's 20 values (mean&nbsp;=&nbsp;6, median&nbsp;=&nbsp;6). Before touching anything, predict: if you drag the ★ to&nbsp;20, which moves more — the mean or the median — and roughly by how much?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">The <b>mean</b> moves a lot, the <b>median</b> not at all. Adding 20 as a 21st point raises the mean from 6 to <b>6.667</b> (\(\Delta\approx+0.67\)) but leaves the median at <b>6</b> (\(\Delta=0\)). The standard deviation almost doubles, from 1.761 to <b>3.441</b>. Order-statistic measures (median, quartiles, IQR) ignore <em>how far</em> the outlier sits; the mean and variance do not.</div>
+    </div>
+  </div>
+
+  <!-- ===== LINE / SCATTER ===== -->
+  <div class="card">
+    <div class="controls">
+      <button onclick="reset()">Reset data</button>
+      <button onclick="clearAll()">Clear</button>
+      <label>Outlier <b style="color:#961e1e">★</b>:
+        <input type="range" id="out" min="0" max="100" step="0.1" value="20" oninput="setOut(this.value)">
+        <b id="outv">20.0</b></label>
+      <label><input type="checkbox" id="showStar" checked onchange="redraw()"> include ★ in the numbers</label>
+    </div>
+    <canvas id="line" width="1040" height="200"></canvas>
+    <p class="note legend">Blue dots are your data; the red <b class="st">★</b> is a movable outlier. Vertical lines: <b class="m">mean</b>, <b class="md">median</b>. The x-axis auto-scales to your data (and the ★ when included), so points are never crammed into a corner. <b>All numbers below include the ★ while the box is ticked.</b></p>
+  </div>
+
+  <!-- ===== WITH/WITHOUT COMPARISON ===== -->
+  <div class="card">
+    <h2>With ★ outlier vs without — the contrast, side by side</h2>
+    <div class="cmp" id="cmp"></div>
+    <p class="note">Green = the measure barely changed when the ★ was added (<b>robust</b>). Red = it moved noticeably (<b>outlier-sensitive</b>). This is the single most important idea of the chapter: choose robust measures (median, IQR, quartiles) when outliers are a concern.</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> In the table, why does the <span class="gloss" tabindex="0" data-tip="Interquartile range \(=Q_3-Q_1\): the width of the middle 50% of the data.">IQR</span> stay green (robust) but the range turns red when you push the ★ far out?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">The <b>range</b> \(=x_{\max}-x_{\min}\) uses the two most extreme values, so a single far-out ★ <em>is</em> the new max and the range explodes. The <b>IQR</b> \(=Q_3-Q_1\) only looks at the 25th and 75th percentiles — the middle 50% — and one extra point at the edge does not move those inner cut-points, so the IQR is unchanged.</div>
+    </div>
+  </div>
+
+  <!-- ===== LIVE MEASURES WITH FORMULAS ===== -->
+  <div class="card">
+    <h2>Measures (live) — with the formula and your current numbers</h2>
+    <div class="grid" id="stats"></div>
+    <p class="note">Each card shows the definition from the deck with <em>your</em> data plugged in. Hover the dotted terms for plain-English meaning.
+      “n/a (≤0)” on <span class="gloss" tabindex="0" data-tip="Geometric mean: the n-th root of the product of the values. Only defined for strictly positive data \(x_i\gt0\), because a product with a zero or negative factor cannot be rooted meaningfully.">\(G_X\)</span> / <span class="gloss" tabindex="0" data-tip="Harmonic mean: n divided by the sum of reciprocals \(1/x_i\). Needs every value \(x_i\gt0\), otherwise a \(1/x_i\) term blows up or is undefined.">\(H_X\)</span> means a value \(\le 0\) is present, which those means require to be positive.</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> The deck states the inequality of means for positive, not-all-equal data:
+        <span class="gloss" tabindex="0" data-tip="Harmonic mean \(H_X\) — pulled down hardest by small values">\(H_X\)</span> \(\lt\)
+        <span class="gloss" tabindex="0" data-tip="Geometric mean \(G_X\) — sits in the middle">\(G_X\)</span> \(\lt\)
+        <span class="gloss" tabindex="0" data-tip="Arithmetic mean \(\bar{x}\) — the ordinary average">\(\bar{x}\)</span>.
+        Check it against the three live cards now. For the deck's set 2,&nbsp;6,&nbsp;12,&nbsp;9, what are the three means?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(H=\)<b>4.645</b> \(\lt G=\)<b>6</b> \(\lt\bar{x}=\)<b>7.25</b> (deck p.39, p.44). The harmonic mean is dragged down by the small value 2; the arithmetic mean is pulled up by the large value 12; the geometric mean sits between them. Equality \(H=G=\bar{x}\) holds only if every value is identical.</div>
+    </div>
+  </div>
+
+  <!-- ===== BOX PLOT ===== -->
+  <div class="card">
+    <h2>Box plot — five-point summary</h2>
+    <canvas id="box" width="1040" height="160"></canvas>
+    <p class="note">Five-point summary \((x_{\min},\,Q_1,\,x_{\text{Med}},\,Q_3,\,x_{\max})\). The shaded box spans the
+      <span class="gloss" tabindex="0" data-tip="Interquartile range \(=Q_3-Q_1\): the width of the middle 50% of the data.">IQR</span> (middle 50%); the red line is the median; the whiskers reach min and max. Same auto-scaled axis as the chart above.</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> With the ★ pushed to the far right, the whisker on that side gets very long but the box stays narrow. What does a long whisker plus a small box tell you about the distribution?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">A small box (small IQR) means the bulk of the data is tightly clustered; a long whisker means one or a few extreme values lie far from that cluster — i.e. the distribution is <b>skewed</b> / has an outlier. The box plot shows robustness visually: the box (middle 50%) ignores the ★, only the whisker reacts.</div>
+    </div>
+  </div>
+
+  <!-- ===== WHICH MEAN? GEOMETRIC ===== -->
+  <div class="card">
+    <h2>Which mean? — Geometric mean for growth &amp; returns</h2>
+    <p class="formula">\[G_X=\sqrt[n]{x_1\cdot x_2\cdots x_n},\quad x_i\gt0\]</p>
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>Enter yearly <b>growth factors</b> (e.g. <code>1.20, 0.85, 1.40, 1.25</code> means +20%, −15%, +40%, +25% — the deck's turnover example). Only the
+        <span class="gloss" tabindex="0" data-tip="Geometric mean — the right average when quantities multiply (compounding)">geometric mean</span>
+        reproduces the actual final value; the arithmetic mean over-states it.</p>
+    </div>
+    <div class="mini">
+      <div>
+        <label for="gmin">Growth factors (comma-separated, all \(\gt 0\))</label>
+        <input type="text" id="gmin" value="1.20, 0.85, 1.40, 1.25" oninput="runGM()">
+        <p class="note">Tip: a factor of <code>2</code> = +100%, <code>0.5</code> = −50%. Try <code>2, 0.5</code> for the classic “+100% then −50%” trap.</p>
+      </div>
+      <div class="out" id="gmout"></div>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> A share gains +100% one year then loses −50% the next. The advisor quotes “average return = +25%”. What is the honest average growth, and which mean gives it?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">The factors are 2.0 and 0.5. \(\text{AM}=\tfrac12(2+0.5)=1.25\to\) the misleading “+25%”. \(\text{GM}=\sqrt{2\cdot0.5}=\sqrt{1}=\)<b>1.0 → 0%</b>: you actually <b>broke even</b> (deck p.42). When quantities compound (multiply), the geometric mean is the truthful average; the arithmetic mean of factors over-states performance.</div>
+    </div>
+  </div>
+
+  <!-- ===== WHICH MEAN? HARMONIC ===== -->
+  <div class="card">
+    <h2>Which mean? — Harmonic mean for rates over a fixed base</h2>
+    <p class="formula">\[H_X=\frac{n}{\frac{1}{x_1}+\cdots+\frac{1}{x_n}},\quad x_i\gt0\]</p>
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>Enter speeds for equal-distance legs (e.g. <code>60, 80</code> km/h). Averaging the rate itself with the arithmetic mean gives the wrong travel time; the
+        <span class="gloss" tabindex="0" data-tip="Harmonic mean — the right average for rates like km/h or price-per-share when the base (distance, money) is held fixed">harmonic mean</span>
+        gives the right one, because time = distance / speed puts the rate in the denominator.</p>
+    </div>
+    <div class="mini">
+      <div>
+        <label for="hmin">Speeds for equal-length legs (km/h, all \(\gt 0\))</label>
+        <input type="text" id="hmin" value="60, 80" oninput="runHM()">
+        <p class="note">Each leg covers the same distance; the truck is at the given speed for its whole leg.</p>
+      </div>
+      <div class="out" id="hmout"></div>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Two trucks cover the same route at 60 and 80&nbsp;km/h. Why is 70&nbsp;km/h (the arithmetic mean) the wrong “average speed” for estimating transport time over 420&nbsp;km?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Real times are \(420/60=7\)&nbsp;h and \(420/80=5.25\)&nbsp;h, so the true average time is 6.125&nbsp;h. But \(420/70=\)<b>6&nbsp;h</b> — wrong. The harmonic mean \(H=\frac{2}{1/60+1/80}=\frac{480}{7}\approx\)<b>68.57</b> km/h gives \(420/68.57=\)<b>6.125&nbsp;h</b> — correct (deck p.45–46). Use the HM when you average a rate and the base (distance) is fixed.</div>
+    </div>
+  </div>
+
+  <!-- ===== STEINER / LEAST SQUARES ===== -->
+  <div class="card">
+    <h2>Steiner's theorem &amp; the least-squares minimum property</h2>
+    <p class="formula">\[\operatorname{RSS}(d)=\sum_i (x_i-d)^2=n\,s^2+n(\bar{x}-d)^2\quad\to\quad\text{minimal at }d=\bar{x}\]</p>
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>Drag the guess <span class="gloss" tabindex="0" data-tip="\(d\) — any guess for the 'centre'. Steiner's theorem says the sum of squared distances to \(d\) is smallest exactly when \(d\) equals the mean.">\(d\)</span>
+        and watch the residual sum of squares \(\operatorname{RSS}(d)\). It bottoms out precisely at \(d=\bar{x}\) — that is why the mean is the least-squares centre. (Uses your current data, ★ included if ticked.)</p>
+    </div>
+    <div class="controls">
+      <label>guess \(d\) = <b id="dval">0</b>
+        <input type="range" id="dslider" min="0" max="100" step="0.1" value="6" oninput="runSteiner()"></label>
+      <button onclick="snapToMean()">Snap \(d\) to \(\bar{x}\)</button>
+    </div>
+    <canvas id="steiner" width="1040" height="200"></canvas>
+    <p class="note">Blue curve: \(\operatorname{RSS}(d)\) as you slide \(d\). The dashed line marks \(d=\bar{x}\), where the curve reaches its minimum. The gap above the minimum is exactly \(n(\bar{x}-d)^2\) (Steiner's translation term).</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> The special case \(d=0\) of Steiner's theorem gives the shortcut variance formula. State it, and use it to recompute \(s^2\) for 3, 5, 9, 6, 7.</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Shortcut: <b>\(s^2=\overline{x^2}-\bar{x}^2\)</b>, i.e. \(\frac{1}{n}\sum_i x_i^2-\bar{x}^2\) (the mean of the squares minus the square of the mean). For 3,5,9,6,7: \(\bar{x}=6\), mean of squares \(=(9+25+81+36+49)/5=200/5=40\), square of the mean \(=6^2=36\), so \(s^2=40-36=\)<b>4</b> (and the definition gives the same 4). The mean minimises \(\sum_i(x_i-d)^2\); here \(\operatorname{RSS}(6)=20=n\,s^2=5\cdot4\).</div>
+    </div>
+  </div>
+
+  <!-- ===== WHEN TO USE WHICH ===== -->
+  <div class="card">
+    <h2>When is each average the right one?</h2>
+    <div class="cmp" style="grid-template-columns:1fr 2fr 2fr;">
+      <div class="h">Mean</div><div class="h">Use it when…</div><div class="h">Worked example</div>
+      <div class="rl"><b>Arithmetic</b> \(\bar{x}\)</div><div>quantities <b>add</b> (totals, counts, prices to be summed).</div><div>average of 4, 5, 6 → 5.</div>
+      <div class="rl"><b>Geometric</b> \(G\)</div><div>quantities <b>multiply</b> / compound: growth factors, returns, index chains.</div><div>+100% then −50% → GM = 0%, not +25%.</div>
+      <div class="rl"><b>Harmonic</b> \(H\)</div><div>you average a <b>rate</b> over a <b>fixed base</b>: km/h over fixed distance, €/share for a fixed budget.</div><div>60 &amp; 80 km/h over equal legs → 68.57, not 70.</div>
+    </div>
+    <p class="note">Memory hook for positive, not-all-equal data:
+      <span class="gloss" tabindex="0" data-tip="\(H_X\le G_X\le\bar{x}\): harmonic ≤ geometric ≤ arithmetic, with equality only if all values are identical.">\(H_X \lt G_X \lt \bar{x}\)</span>.
+      The <span class="gloss" tabindex="0" data-tip="Coefficient of variation \(=s/|\bar{x}|\) — a unit-free, relative measure of spread that lets you compare data sets of very different magnitude.">\(\text{CV}=s/|\bar{x}|\)</span>
+      compares spread across scales (e.g. a €175 stock vs a €37 stock): in the deck, BMW (CV 0.127) is more volatile than VW (CV 0.059) despite a smaller absolute \(s\).</p>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   Chapter 2 — Location & Dispersion Lab (logic)
+   All drawing is done in CSS-pixel (design) coordinates; the
+   backing store is scaled by devicePixelRatio for crisp Retina
+   rendering. setupCanvas() returns the design width/height that
+   ALL draw code uses (never canvas.width/height directly).
+   ============================================================ */
+
+const DEFAULT=[3,5,9,9,6,6,3,7,7,6,7,6,5,7,6,9,6,5,3,5]; // deck p.52 flagship set
+let data=DEFAULT.slice();
+let outlier=20;
+let drag=null;
+
+/* ---- HiDPI canvas setup ------------------------------------ */
+function setupCanvas(cv){
+  const dpr=window.devicePixelRatio||1;
+  // Design size = the ORIGINAL attribute width/height, captured ONCE. Setting
+  // cv.width below mutates the width attribute, so re-reading it on every redraw
+  // would re-multiply by dpr and explode the backing store on HiDPI (Retina)
+  // displays — eventually crashing the tab. Capture-once keeps it constant.
+  if(cv._dw===undefined){
+    cv._dw=parseInt(cv.getAttribute('width'),10);
+    cv._dh=parseInt(cv.getAttribute('height'),10);
+  }
+  const designW=cv._dw, designH=cv._dh;
+  // Backing store sized for the device; CSS keeps the on-screen box at width:100%.
+  cv.width=Math.round(designW*dpr);
+  cv.height=Math.round(designH*dpr);
+  cv.style.height='auto';
+  const ctx=cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);   // 1 unit = 1 CSS px; re-applied every redraw
+  return {ctx,W:designW,H:designH};
+}
+
+/* ---- statistics -------------------------------------------- */
+function activeData(){
+  // The numbers honour the "include ★" checkbox.
+  return document.getElementById('showStar').checked ? data.concat([outlier]) : data.slice();
+}
+function mean(a){return a.reduce((s,v)=>s+v,0)/a.length;}
+function median(a){const s=[...a].sort((x,y)=>x-y),n=s.length,h=Math.floor(n/2);return n%2?s[h]:(s[h-1]+s[h])/2;}
+function quant(a,q){const s=[...a].sort((x,y)=>x-y),n=s.length,nq=n*q;
+  if(Math.abs(nq-Math.round(nq))<1e-9){const k=Math.round(nq);return (s[k-1]+s[k])/2;}
+  return s[Math.ceil(nq)-1];}
+function variance(a){const m=mean(a);return a.reduce((s,v)=>s+(v-m)**2,0)/a.length;}
+function mode(a){const m=new Map();a.forEach(v=>m.set(v,(m.get(v)||0)+1));let best=-1,bv=[];
+  m.forEach((c,v)=>{if(c>best){best=c;bv=[v];}else if(c===best)bv.push(v);});return bv;}
+function GM(a){if(a.length===0||a.some(v=>v<=0))return null;return Math.exp(mean(a.map(Math.log)));}
+function HM(a){if(a.length===0||a.some(v=>v<=0))return null;return a.length/a.reduce((s,v)=>s+1/v,0);}
+
+/* ---- shared auto-scaled axis (line + box use the same one) -- */
+function axisRange(){
+  const a=activeData();
+  if(a.length===0) return {lo:0,hi:100};
+  let lo=Math.min(...a), hi=Math.max(...a);
+  if(lo===hi){ lo-=1; hi+=1; }            // single value: give it room
+  const pad=(hi-lo)*0.12 || 1;            // 12% padding each side
+  return {lo:lo-pad, hi:hi+pad};
+}
+
+/* ============================================================
+   1) LINE / SCATTER
+   ============================================================ */
+const lineCv=document.getElementById('line');
+let LW=1040, LH=200;                       // design size, refreshed in drawLine
+const LEFT=40, RIGHT=40;                    // CSS-px margins
+function lineSX(v){const {lo,hi}=axisRange();return LEFT+(v-lo)/(hi-lo)*(LW-LEFT-RIGHT);}
+function lineInvX(px){const {lo,hi}=axisRange();return lo+(px-LEFT)/(LW-LEFT-RIGHT)*(hi-lo);}
+
+function drawLine(){
+  const {ctx,W,H}=setupCanvas(lineCv); LW=W; LH=H;
+  const lx=ctx;
+  lx.clearRect(0,0,W,H);
+  const {lo,hi}=axisRange();
+  const axisY=H-70;
+  // empty state
+  if(data.length===0 && !document.getElementById('showStar').checked){
+    lx.fillStyle="#5a6573";lx.font="14px sans-serif";lx.textAlign="center";
+    lx.fillText("Click anywhere on the axis to add your first point.",W/2,H/2);
+    lx.textAlign="left";
+    // still draw the axis baseline for context
+  }
+  // baseline
+  lx.strokeStyle="#aab2bd";lx.beginPath();lx.moveTo(LEFT,axisY);lx.lineTo(W-RIGHT,axisY);lx.stroke();
+  // ticks: ~8 nicely spaced labels over the visible range
+  lx.fillStyle="#5a6573";lx.font="11px sans-serif";lx.textAlign="center";
+  const step=niceStep((hi-lo)/8);
+  const t0=Math.ceil(lo/step)*step;
+  for(let v=t0;v<=hi+1e-9;v+=step){
+    const x=lineSX(v);
+    lx.strokeStyle="#e6eaef";lx.beginPath();lx.moveTo(x,axisY-60);lx.lineTo(x,axisY);lx.stroke();
+    lx.fillStyle="#5a6573";lx.fillText(fmtTick(v,step),x,axisY+18);
+  }
+  lx.textAlign="left";
+  // data dots with clamped jitter stacking
+  const counts={};
+  const maxStack=axisY-58;                  // never rise above the gridline top
+  data.forEach(v=>{const k=v.toFixed(2);counts[k]=(counts[k]||0)+1;
+    let off=(counts[k]-1)*9; if(off>maxStack) off=maxStack;
+    lx.fillStyle="#003366";lx.beginPath();lx.arc(lineSX(v),(axisY-4)-off,5,0,Math.PI*2);lx.fill();});
+  // outlier star
+  if(document.getElementById('showStar').checked){
+    lx.fillStyle="#961e1e";star(lx,lineSX(outlier),axisY-4,8);
+  }
+  // mean & median lines + guarded labels
+  const a=activeData();
+  if(a.length>0){
+    const m=mean(a),md=median(a);
+    drawMeasureLine(lx,lineSX(m),"mean "+m.toFixed(2),"#003366",30,axisY,W);
+    drawMeasureLine(lx,lineSX(md),"median "+md.toFixed(2),"#b48c28",48,axisY,W);
+  }
+}
+// draw a vertical measure line with a label that never clips the canvas edge
+function drawMeasureLine(lx,x,label,color,topY,axisY,W){
+  lx.strokeStyle=color;lx.lineWidth=2;lx.beginPath();lx.moveTo(x,topY+2);lx.lineTo(x,axisY);lx.stroke();lx.lineWidth=1;
+  lx.fillStyle=color;lx.font="bold 11px sans-serif";
+  const w=lx.measureText(label).width;
+  if(x+4+w>W-2){ lx.textAlign="right"; lx.fillText(label,x-4,topY); }
+  else        { lx.textAlign="left";  lx.fillText(label,x+4,topY); }
+  lx.textAlign="left";
+}
+function star(lx,cx,cy,r){lx.beginPath();for(let i=0;i<10;i++){const ang=Math.PI/5*i-Math.PI/2;const rr=i%2?r/2.3:r;lx.lineTo(cx+rr*Math.cos(ang),cy+rr*Math.sin(ang));}lx.closePath();lx.fill();}
+
+// pick a "nice" tick step (1/2/5 × 10^k)
+function niceStep(raw){
+  if(raw<=0||!isFinite(raw)) return 1;
+  const p=Math.pow(10,Math.floor(Math.log10(raw)));
+  const f=raw/p;
+  return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p;
+}
+function fmtTick(v,step){
+  const dec=step<1?Math.max(0,-Math.floor(Math.log10(step))):0;
+  return v.toFixed(dec);
+}
+
+/* ============================================================
+   2) LIVE MEASURE CARDS (label · formula+numbers · value)
+   ============================================================ */
+function drawStats(){
+  const a=activeData();
+  const grid=document.getElementById('stats');
+  if(a.length===0){ grid.innerHTML=`<div class="stat"><div class="lab">No data</div><div class="val">—</div><div class="frm">Add points or press Reset.</div></div>`; return; }
+  const m=mean(a),v=variance(a),sd=Math.sqrt(v);
+  const q1=quant(a,.25),q3=quant(a,.75),iqr=q3-q1;
+  const gm=GM(a),hm=HM(a),md=mode(a),n=a.length;
+  const cards=[
+    ["Arithmetic mean", m.toFixed(3), "", `x̄ = (1/${n})·Σxᵢ`],
+    ["Median", median(a).toFixed(3), "gold", `middle of the ${n} ordered values`],
+    ["Mode", md.join(", "), "", `value(s) with highest frequency`],
+    ["Variance s²", v.toFixed(3), "", `(1/${n})·Σ(xᵢ−x̄)²`],
+    ["Std deviation s", sd.toFixed(3), "", `s = +√s²`],
+    ["CV = s/|x̄|", Math.abs(m)<1e-9?"n/a":(sd/Math.abs(m)).toFixed(3), "", `${sd.toFixed(2)} / |${m.toFixed(2)}|`],
+    ["Range", (Math.max(...a)-Math.min(...a)).toFixed(2), "red", `xmax − xmin = ${Math.max(...a)} − ${Math.min(...a)}`],
+    ["IQR = Q3−Q1", iqr.toFixed(2), "gold", `${q3.toFixed(2)} − ${q1.toFixed(2)}`],
+    ["Geometric mean", gm!==null?gm.toFixed(3):"n/a (≤0)", "", gm!==null?`ⁿ√(x₁·…·xₙ)`:`needs all xᵢ > 0`],
+    ["Harmonic mean", hm!==null?hm.toFixed(3):"n/a (≤0)", "", hm!==null?`${n} / Σ(1/xᵢ)`:`needs all xᵢ > 0`],
+  ];
+  grid.innerHTML=cards.map(c=>
+    `<div class="stat ${c[1]==='n/a'||c[1]==='n/a (≤0)'?'':c[2]}"><div class="lab">${c[0]}</div><div class="val">${c[1]}</div><div class="frm">${c[3]}</div></div>`).join("");
+}
+
+/* ============================================================
+   3) WITH ★ vs WITHOUT — comparison table
+   ============================================================ */
+function statBundle(a){
+  if(a.length===0) return null;
+  const m=mean(a),v=variance(a),sd=Math.sqrt(v);
+  const q1=quant(a,.25),q3=quant(a,.75);
+  return {mean:m,median:median(a),sd:sd,var:v,
+          cv:Math.abs(m)<1e-9?NaN:sd/Math.abs(m),
+          range:Math.max(...a)-Math.min(...a),iqr:q3-q1};
+}
+function drawCmp(){
+  const without=statBundle(data);
+  const withStar=statBundle(data.concat([outlier]));
+  const el=document.getElementById('cmp');
+  if(!without){ el.innerHTML=`<div class="h">Measure</div><div class="h">without ★</div><div class="h wstar">with ★</div>
+    <div class="rl">—</div><div>add some data</div><div class="wstar">—</div>`; return; }
+  const rows=[
+    ["Arithmetic mean","mean",2],
+    ["Median","median",2],
+    ["Std deviation s","sd",3],
+    ["Variance s²","var",3],
+    ["CV = s/|x̄|","cv",3],
+    ["Range","range",2],
+    ["IQR = Q3−Q1","iqr",2],
+  ];
+  let html=`<div class="h">Measure</div><div class="h">without ★</div><div class="h wstar">with ★ (${fmtNum(outlier)})</div>`;
+  rows.forEach(([lab,key,dp])=>{
+    const a=without[key], b=withStar[key];
+    const moved=Math.abs(b-a) > 1e-9 * (Math.abs(a)+1) && Math.abs(b-a) > 0.05*(Math.abs(a)+1e-9);
+    const cls=moved?'moved':'same';
+    const tag=moved?'sensitive':'robust';
+    html+=`<div class="rl">${lab}</div>`;
+    html+=`<div>${fmtCell(a,dp)}</div>`;
+    html+=`<div class="wstar"><span class="${cls}" title="${tag}">${fmtCell(b,dp)}</span></div>`;
+  });
+  el.innerHTML=html;
+}
+function fmtCell(x,dp){return isFinite(x)?x.toFixed(dp):'n/a';}
+function fmtNum(x){return Number.isInteger(x)?x:x.toFixed(1);}
+
+/* ============================================================
+   4) BOX PLOT (shares the line's auto-scaled axis)
+   ============================================================ */
+const boxCv=document.getElementById('box');
+function drawBox(){
+  const {ctx,W,H}=setupCanvas(boxCv);
+  const x=ctx;
+  x.clearRect(0,0,W,H);
+  const a=activeData();
+  const pad=50;
+  if(a.length===0){ x.fillStyle="#5a6573";x.font="14px sans-serif";x.textAlign="center";
+    x.fillText("No data yet — add points above.",W/2,H/2);x.textAlign="left";return; }
+  const {lo,hi}=axisRange();
+  const sx=v=>pad+(v-lo)/(hi-lo)*(W-2*pad);
+  const mn=Math.min(...a),mx=Math.max(...a),q1=quant(a,.25),md=median(a),q3=quant(a,.75);
+  const axisY=H-26;
+  // axis
+  x.strokeStyle="#aab2bd";x.beginPath();x.moveTo(pad,axisY);x.lineTo(W-pad,axisY);x.stroke();
+  x.fillStyle="#5a6573";x.font="11px sans-serif";x.textAlign="center";
+  const step=niceStep((hi-lo)/8); const t0=Math.ceil(lo/step)*step;
+  for(let v=t0;v<=hi+1e-9;v+=step) x.fillText(fmtTick(v,step),sx(v),axisY+15);
+  x.textAlign="left";
+  const yc=66,h=34;
+  // whiskers
+  x.strokeStyle="#003366";x.lineWidth=2;
+  x.beginPath();x.moveTo(sx(mn),yc);x.lineTo(sx(q1),yc);x.moveTo(sx(q3),yc);x.lineTo(sx(mx),yc);x.stroke();
+  x.beginPath();x.moveTo(sx(mn),yc-8);x.lineTo(sx(mn),yc+8);x.moveTo(sx(mx),yc-8);x.lineTo(sx(mx),yc+8);x.stroke();
+  // box
+  x.fillStyle="rgba(180,140,40,.33)";x.fillRect(sx(q1),yc-h/2,Math.max(1,sx(q3)-sx(q1)),h);
+  x.strokeStyle="#b48c28";x.strokeRect(sx(q1),yc-h/2,Math.max(1,sx(q3)-sx(q1)),h);
+  x.strokeStyle="#961e1e";x.lineWidth=3;x.beginPath();x.moveTo(sx(md),yc-h/2);x.lineTo(sx(md),yc+h/2);x.stroke();
+  x.lineWidth=1;x.fillStyle="#1d2733";x.font="11px sans-serif";x.textAlign="center";
+  // labels above the box, bumped to extra rows when they would overlap
+  const labels=[["min",mn],["Q1",q1],["med",md],["Q3",q3],["max",mx]]
+    .map(p=>({txt:p[0]+" "+p[1].toFixed(1),cx:sx(p[1])}))
+    .sort((a,b)=>a.cx-b.cx);
+  const rowEnd=[];
+  labels.forEach(L=>{
+    const half=x.measureText(L.txt).width/2+5;
+    let row=0;
+    while(row<rowEnd.length && L.cx-half < rowEnd[row]) row++;
+    rowEnd[row]=L.cx+half;
+    L.row=row;
+  });
+  const top=yc-h/2-2;
+  const rh=Math.min(14,(top-2)/Math.max(1,rowEnd.length));
+  labels.forEach(L=>{
+    const y=top-L.row*rh;
+    x.strokeStyle="#c2c9d2";x.beginPath();x.moveTo(L.cx,y+2);x.lineTo(L.cx,top);x.stroke();
+    x.fillText(L.txt,L.cx,y-4);
+  });
+  x.textAlign="left";
+}
+
+/* ============================================================
+   5) GEOMETRIC-MEAN mini-demo
+   ============================================================ */
+function parseNums(s){return s.split(/[,\s]+/).map(t=>parseFloat(t)).filter(t=>isFinite(t));}
+function runGM(){
+  const out=document.getElementById('gmout');
+  const f=parseNums(document.getElementById('gmin').value);
+  if(f.length===0||f.some(v=>v<=0)){ out.innerHTML=`Enter at least one factor, all &gt; 0.`; return; }
+  const am=mean(f), gm=GM(f), base=1000;
+  let prod=1; f.forEach(v=>prod*=v);
+  const actual=base*prod;                      // true compounded final value
+  const amPred=base*Math.pow(am,f.length);     // what naive AM would predict
+  const gmPred=base*Math.pow(gm,f.length);     // GM reproduces the actual value
+  out.innerHTML=
+    `<b>Arithmetic mean</b> of factors = ${am.toFixed(4)} (${pct(am)})<br>`+
+    `<b>Geometric mean</b> of factors = ${gm.toFixed(4)} (${pct(gm)})<br>`+
+    `Start €${base}, actual final = €${base}·${f.map(v=>v.toFixed(2)).join('·')} = <b>€${actual.toFixed(2)}</b><br>`+
+    `AM would predict €${amPred.toFixed(2)} · GM predicts <b>€${gmPred.toFixed(2)}</b> ← matches actual`;
+}
+function pct(f){const p=(f-1)*100;return (p>=0?'+':'')+p.toFixed(2)+'%';}
+
+/* ============================================================
+   6) HARMONIC-MEAN mini-demo
+   ============================================================ */
+function runHM(){
+  const out=document.getElementById('hmout');
+  const v=parseNums(document.getElementById('hmin').value);
+  if(v.length===0||v.some(x=>x<=0)){ out.innerHTML=`Enter at least one speed, all &gt; 0.`; return; }
+  const am=mean(v), hm=HM(v), d=420;
+  const times=v.map(s=>d/s), trueT=mean(times);
+  const wrongT=d/am, rightT=d/hm;
+  out.innerHTML=
+    `<b>Arithmetic mean</b> speed = ${am.toFixed(2)} km/h<br>`+
+    `<b>Harmonic mean</b> speed = ${hm.toFixed(2)} km/h<br>`+
+    `For a ${d} km leg each: true times ${times.map(t=>t.toFixed(2)).join(', ')} h → avg <b>${trueT.toFixed(3)} h</b><br>`+
+    `${d}/AM = ${wrongT.toFixed(3)} h (wrong) · ${d}/HM = <b>${rightT.toFixed(3)} h</b> ← matches`;
+}
+
+/* ============================================================
+   7) STEINER RSS curve
+   ============================================================ */
+const steCv=document.getElementById('steiner');
+function rss(a,d){return a.reduce((s,v)=>s+(v-d)**2,0);}
+function runSteiner(){
+  const {ctx,W,H}=setupCanvas(steCv);
+  const x=ctx;
+  x.clearRect(0,0,W,H);
+  const a=activeData();
+  let d=parseFloat(document.getElementById('dslider').value);
+  if(a.length===0){ x.fillStyle="#5a6573";x.font="14px sans-serif";x.textAlign="center";
+    x.fillText("No data — add points in the chart above.",W/2,H/2);x.textAlign="left";
+    document.getElementById('dval').textContent=d.toFixed(1);return; }
+  const m=mean(a);
+  // domain for d: span the data with padding
+  const {lo,hi}=axisRange();
+  // y domain: RSS over [lo,hi]
+  const samples=160, xs=[], ys=[];
+  let ymax=0;
+  for(let i=0;i<=samples;i++){const dd=lo+(hi-lo)*i/samples;const r=rss(a,dd);xs.push(dd);ys.push(r);if(r>ymax)ymax=r;}
+  const pad=46, plotW=W-2*pad, plotH=H-50;
+  const px=dd=>pad+(dd-lo)/(hi-lo)*plotW;
+  const py=r=>(H-30)-r/ymax*plotH;
+  // axes
+  x.strokeStyle="#aab2bd";x.beginPath();x.moveTo(pad,H-30);x.lineTo(W-pad,H-30);x.stroke();
+  x.fillStyle="#5a6573";x.font="11px sans-serif";x.textAlign="center";
+  const step=niceStep((hi-lo)/8); const t0=Math.ceil(lo/step)*step;
+  for(let v=t0;v<=hi+1e-9;v+=step) x.fillText(fmtTick(v,step),px(v),H-14);
+  x.textAlign="left";
+  // RSS curve
+  x.strokeStyle="#003366";x.lineWidth=2;x.beginPath();
+  xs.forEach((dd,i)=>{const X=px(dd),Y=py(ys[i]);i?x.lineTo(X,Y):x.moveTo(X,Y);});x.stroke();x.lineWidth=1;
+  // dashed line at d = mean (the minimum)
+  x.strokeStyle="#b48c28";x.setLineDash([5,4]);x.beginPath();x.moveTo(px(m),12);x.lineTo(px(m),H-30);x.stroke();x.setLineDash([]);
+  x.fillStyle="#b48c28";x.font="bold 11px sans-serif";
+  { const lbl="x̄ = "+m.toFixed(2)+" (minimum)"; const w=x.measureText(lbl).width;
+    if(px(m)+4+w>W-2){x.textAlign="right";x.fillText(lbl,px(m)-4,12);}else{x.textAlign="left";x.fillText(lbl,px(m)+4,12);}x.textAlign="left"; }
+  // current guess d marker on the curve
+  if(d<lo)d=lo; if(d>hi)d=hi;
+  const rd=rss(a,d);
+  x.fillStyle="#961e1e";x.beginPath();x.arc(px(d),py(rd),5,0,Math.PI*2);x.fill();
+  x.strokeStyle="#961e1e";x.setLineDash([2,3]);x.beginPath();x.moveTo(px(d),py(rd));x.lineTo(px(d),H-30);x.stroke();x.setLineDash([]);
+  x.fillStyle="#961e1e";x.font="bold 11px sans-serif";
+  { const lbl="RSS("+d.toFixed(1)+") = "+rd.toFixed(1); const w=x.measureText(lbl).width;
+    let lx2=px(d)+6; if(lx2+w>W-4) lx2=px(d)-6-w;
+    x.fillText(lbl,lx2,Math.max(24,py(rd)-8)); }
+  document.getElementById('dval').textContent=d.toFixed(1);
+}
+function snapToMean(){
+  const a=activeData(); if(a.length===0)return;
+  const m=mean(a); const sl=document.getElementById('dslider');
+  // clamp the mean into the slider range
+  const mm=Math.max(parseFloat(sl.min),Math.min(parseFloat(sl.max),m));
+  sl.value=mm.toFixed(1); runSteiner();
+}
+
+/* ============================================================
+   MASTER REDRAW + INTERACTION
+   ============================================================ */
+function redraw(){
+  drawLine(); drawStats(); drawCmp(); drawBox();
+  syncSteinerSliderRange();   // adjust d-slider range to the data FIRST…
+  runSteiner();               // …then draw the RSS curve with a valid d.
+}
+function syncSteinerSliderRange(){
+  // keep the Steiner d-slider spanning the current data range
+  const {lo,hi}=axisRange(); const sl=document.getElementById('dslider');
+  sl.min=Math.floor(lo); sl.max=Math.ceil(hi);
+  if(parseFloat(sl.value)<sl.min) sl.value=sl.min;
+  if(parseFloat(sl.value)>sl.max) sl.value=sl.max;
+}
+
+lineCv.addEventListener('mousedown',e=>{
+  const r=lineCv.getBoundingClientRect();
+  const px=(e.clientX-r.left)*(LW/r.width);   // map screen → design px
+  const v=lineInvX(px);
+  const starOn=document.getElementById('showStar').checked;
+  // grab outlier?
+  if(starOn && Math.abs(px-lineSX(outlier))<12){drag='out';return;}
+  // grab nearest point?
+  let best=-1,bd=12;data.forEach((d,i)=>{const dist=Math.abs(px-lineSX(d));if(dist<bd){bd=dist;best=i;}});
+  if(best>=0){drag=best;return;}
+  // else add a point (clamped to the slider's 0..100 universe)
+  if(v>=0&&v<=100){data.push(Math.round(v*10)/10);redraw();}
+});
+lineCv.addEventListener('mousemove',e=>{
+  if(drag===null)return;
+  const r=lineCv.getBoundingClientRect();
+  const px=(e.clientX-r.left)*(LW/r.width);
+  let v=Math.min(100,Math.max(0,Math.round(lineInvX(px)*10)/10));
+  if(drag==='out'){
+    outlier=v;
+    document.getElementById('out').value=v.toFixed(1);
+    document.getElementById('outv').textContent=v.toFixed(1);
+  } else data[drag]=v;
+  redraw();
+});
+window.addEventListener('mouseup',()=>drag=null);
+// hover cursor hint: crosshair over empty space, move over a draggable dot/star
+lineCv.addEventListener('mousemove',e=>{
+  if(drag!==null){lineCv.style.cursor='grabbing';return;}
+  const r=lineCv.getBoundingClientRect();
+  const px=(e.clientX-r.left)*(LW/r.width);
+  const starOn=document.getElementById('showStar').checked;
+  let near=starOn && Math.abs(px-lineSX(outlier))<12;
+  if(!near) near=data.some(d=>Math.abs(px-lineSX(d))<12);
+  lineCv.style.cursor=near?'grab':'crosshair';
+});
+
+function setOut(v){outlier=parseFloat(v);document.getElementById('outv').textContent=parseFloat(v).toFixed(1);redraw();}
+function reset(){
+  data=DEFAULT.slice();outlier=20;
+  document.getElementById('out').value=20;document.getElementById('outv').textContent='20.0';
+  document.getElementById('showStar').checked=true;
+  redraw();
+}
+function clearAll(){
+  data=[];outlier=20;
+  document.getElementById('showStar').checked=false;   // remove the ★ from the picture & numbers
+  document.getElementById('out').value=20;document.getElementById('outv').textContent='20.0';
+  redraw();
+}
+
+// redraw crisply on resize (re-applies dpr scaling) and after font load
+let rT=null;
+window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(redraw,80);});
+
+// init
+runGM(); runHM(); redraw();
+</script>
+</body>
+</html>

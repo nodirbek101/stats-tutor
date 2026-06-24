@@ -1,0 +1,132 @@
+\documentclass[11pt]{article}
+\input{../_template/preamble.tex}
+
+\title{\textcolor{fsblue}{\textbf{Chapter 5 — Combinatorics \& Counting Principles}}\\[2pt]
+\large Frankfurt School · Statistics \& Probability · Study Guide}
+\author{Claude — personal tutor}\date{}
+\begin{document}
+\maketitle
+\hrule\vspace{4pt}
+\noindent\textit{Based on the course deck (Schira, ch.~7 material). Probability needs counting:
+``how many ways?'' This chapter is the toolbox — factorials, binomial coefficients, permutations,
+variations, combinations. All counts verified in Python.}
+\vspace{6pt}\hrule
+\tableofcontents\vspace{8pt}
+
+\section{The two basic questions}
+\begin{intuition}
+Almost every counting problem is one of two: \textbf{arrange} $n$ objects in order, or
+\textbf{select} $k$ objects out of $n$. Everything else is a variation on whether order matters and
+whether repeats are allowed.
+\end{intuition}
+
+\section{Factorials}
+\begin{formulabox}
+\[ n!=\prod_{i=1}^n i=1\cdot2\cdots n\quad(n\ge1),\qquad 0!=1. \]
+$n!$ counts the arrangements (permutations) of $n$ distinct objects.\\
+Useful rules: $(n{+}1)!=n!\,(n{+}1)$ and $\dfrac{n!}{k!}=n(n{-}1)\cdots(k{+}1)$.
+\end{formulabox}
+\begin{example}
+$5$ books on a shelf: $5!=120$ orders. $\;\dfrac{20!}{18!}=19\cdot20=380$. \;
+$10!=3{,}628{,}800$ — already millions.
+\begin{center}\includegraphics[width=0.46\linewidth]{figures/factorial_growth.pdf}\end{center}
+\end{example}
+
+\section{Binomial coefficients}
+\begin{formulabox}
+\[ \binom{n}{k}:=\frac{n!}{k!\,(n-k)!},\qquad k\le n. \]
+$\binom{n}{k}$ (``$n$ choose $k$'') $=$ number of $k$-element subsets of an $n$-set (order irrelevant).\\
+Identities: $\binom{n}{k}=\binom{n}{n-k}$, $\ \binom{n}{0}=\binom{n}{n}=1$, $\ \binom{n}{1}=n$,
+$\ \binom{n}{2}=\tfrac{n(n-1)}{2}$.\\
+\textbf{Pascal's rule:} $\binom{n+1}{k}=\binom{n}{k-1}+\binom{n}{k}$.
+\end{formulabox}
+\begin{example}
+$\binom{5}{3}=10$ (choose 3 of 5 books). $\;\binom{9}{4}=126$. \;
+$\binom{49}{6}=13{,}983{,}816$ (lottery ``6 of 49''). $\;\binom{7}{3}=35$ (skat trio from 7).
+\begin{center}\includegraphics[width=0.62\linewidth]{figures/pascal.pdf}\end{center}
+\end{example}
+
+\section{Fundamental principle of counting}
+\begin{formulabox}
+$k$ independent stages, stage $i$ doable $n_i$ ways $\Rightarrow$ total
+\[ T=n_1\cdot n_2\cdots n_k. \]
+If all $n_i=n$: $\;T=n^k$.
+\end{formulabox}
+\begin{example}
+Coin then die: $2\cdot6=12$. Red die and blue die: $6^2=36$.
+\begin{center}\includegraphics[width=0.62\linewidth]{figures/counting_tree.pdf}\end{center}
+\end{example}
+
+\section{Permutations}
+\begin{formulabox}
+\textbf{All distinct:} $\;{}_nP=n!$.\\
+\textbf{With repeated elements} ($m$ groups of sizes $n_1,\dots,n_m$, $\sum n_i=n$):
+\[ {}_nP_{n_1,\dots,n_m}=\frac{n!}{n_1!\,n_2!\cdots n_m!}. \]
+\end{formulabox}
+\begin{example}
+$\{a,a,b,b,c\}$: $\dfrac{5!}{2!\,2!\,1!}=\dfrac{120}{4}=30$ distinguishable arrangements.
+\end{example}
+
+\section{Variations vs.\ combinations (selecting $k$ of $n$)}
+\begin{formulabox}
+\textbf{Variation} ($k$-permutation, \emph{order matters}): $\;{}_nV_k=\dfrac{n!}{(n-k)!}$.\\
+\textbf{Combination} (\emph{order ignored}): $\;{}_nC_k=\binom{n}{k}=\dfrac{n!}{k!\,(n-k)!}$.\\
+Link: ${}_nV_k=k!\cdot {}_nC_k$ (each subset orders $k!$ ways).
+\end{formulabox}
+\begin{example}
+Olympic 100\,m, $8$ sprinters, podium gold/silver/bronze (order matters):
+${}_8V_3=\dfrac{8!}{5!}=8\cdot7\cdot6=336$.\\[3pt]
+Lottery ``6 of 49'': $\binom{49}{6}=13{,}983{,}816$. A ``five'' $=\binom{6}{5}\binom{43}{1}=6\cdot43=258$;
+a ``four'' $=\binom{6}{4}\binom{43}{2}=15\cdot903=13{,}545$.
+\end{example}
+\begin{mistake}
+Confusing variation and combination. \emph{Podium / ranking / password} $\to$ order matters
+$\to$ variation. \emph{Committee / lottery / hand of cards} $\to$ order irrelevant $\to$ combination.
+If you accidentally use $\binom{n}{k}$ for a ranking you undercount by a factor of $k!$.
+\end{mistake}
+
+\section{Beyond the core \texorpdfstring{\textnormal{\small(not in Schira's deck --- bonus, not examinable)}}{(not in Schira's deck)}}
+\begin{intuition}
+\textbf{Heads-up.} The interactive app shows a $2\times2$ table of \emph{order} $\times$ \emph{repetition}.
+The two ``with repetition'' cells go \emph{beyond} the examined material: Schira's deck (and the
+summary table below) only define the two \emph{without-repetition} selection cases --- variation
+${}_nV_k$ and combination ${}_nC_k$. The two cases here are included for completeness so the guide and
+app match; \textbf{they are not on the deck and not examinable}. Stick to ${}_nV_k$ and $\binom{n}{k}$ for the exam.
+\end{intuition}
+\begin{formulabox}
+\textbf{Selecting $k$ of $n$ \emph{with} repetition:}\\[2pt]
+\textbf{Order matters} (e.g.\ a PIN): each of $k$ slots has $n$ choices $\Rightarrow\;n^k$.\\
+\textbf{Order ignored} (\emph{multiset} / ``stars and bars''):
+\[ \binom{n+k-1}{k}. \]
+\end{formulabox}
+\begin{example}
+\textbf{Ice-cream scoops.} Choose $k=3$ scoops from $n=5$ flavours; repeats allowed (two vanilla is fine)
+and order on the cone does not matter. Count $=\dbinom{5+3-1}{3}=\dbinom{7}{3}=35$ ways.\\[2pt]
+(The without-repetition combination would be $\binom{5}{3}=10$ --- fewer, since it forbids repeats.)
+\end{example}
+
+\section*{Summary table}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Situation & Count\\\midrule
+$k$ independent stages & $n_1 n_2\cdots n_k$\\
+Permutation, all distinct & $n!$\\
+Permutation, repeats & $\dfrac{n!}{n_1!\cdots n_m!}$\\
+$k$-variation (order matters) & $\dfrac{n!}{(n-k)!}$\\
+$k$-combination (order ignored) & $\binom{n}{k}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Chapter 5 — mastery checklist}
+\addcontentsline{toc}{section}{Mastery checklist}
+\begin{enumerate}[nosep]
+  \item Compute $n!$ and simplify factorial fractions.
+  \item Compute $\binom{n}{k}$; use symmetry and Pascal's rule.
+  \item Apply the product rule $T=\prod n_i$ (and $n^k$ for equal stages).
+  \item Permutations with repeats $\dfrac{n!}{n_1!\cdots n_m!}$.
+  \item Decide order-matters $\to$ variation $\frac{n!}{(n-k)!}$ vs.\ order-ignored $\to$ combination $\binom{n}{k}$.
+  \item Solve compound lottery-style counts by multiplying binomial coefficients.
+\end{enumerate}
+\end{document}

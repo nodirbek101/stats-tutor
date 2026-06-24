@@ -1,0 +1,208 @@
+\documentclass[11pt]{article}
+\input{../_template/preamble.tex}
+
+\title{\textcolor{fsblue}{\textbf{Chapter 2 — Measures of Location \& Dispersion}}\\[2pt]
+\large Frankfurt School · Statistics \& Probability · Study Guide}
+\author{Claude — personal tutor}
+\date{}
+
+\begin{document}
+\maketitle
+\hrule\vspace{4pt}
+\noindent\textit{Based on the course deck (Schira, ch.~2). Two families: \textbf{measures of
+location} (where is the data?) and \textbf{measures of dispersion} (how spread out?). Every
+number recomputed in Python.}
+\vspace{6pt}\hrule
+\tableofcontents\vspace{8pt}
+
+%==================================================================
+\section{The big picture}
+\begin{intuition}
+A distribution can have hundreds of values. We compress it into a few numbers: a
+\textbf{location} (a ``typical'' value — mean, median, mode) and a \textbf{dispersion}
+(how much values scatter — range, variance, IQR). Think of describing a stock: average return
+(location) and volatility (dispersion).
+\end{intuition}
+
+%==================================================================
+\section{Measures of location}
+
+\subsection{Mode}
+\begin{formulabox}
+The \textbf{mode} $x_{\text{Mod}}$ is the value with the highest frequency: $h(x_{\text{Mod}})\ge h(x_i)\ \forall i$.
+\end{formulabox}
+Best (often only) location measure for \textbf{nominal/qualitative} data. Data may be
+\emph{unimodal} or have several modes.
+\begin{example}
+$2,3,3,4,4,4,5,6 \Rightarrow x_{\text{Mod}}=4$. \quad
+$1,2,3,3,3,4,5,6,6,6,7 \Rightarrow$ two modes $3$ and $6$ (bimodal).
+\end{example}
+
+\subsection{Arithmetic mean}
+\begin{formulabox}
+\[ \bar x:=\frac1n\sum_{j=1}^n x_j=\frac1n\sum_{j=1}^k n_j x_j=\sum_{j=1}^k h_j x_j. \]
+\textbf{Properties.} (1) Central property $\sum_j(x_j-\bar x)=0$. \;
+(2) Shift: $y_i=x_i+a\Rightarrow\bar y=\bar x+a$. \;
+(3) Scale: $z_i=b\,x_i\Rightarrow\bar z=b\,\bar x$.
+\end{formulabox}
+\begin{mistake}
+Computing $\bar x$ from a frequency table as $\frac1k\sum x_j$ (forgetting the weights $h_j$).
+You must weight each value by its frequency.
+\end{mistake}
+
+\subsection{Geometric mean — for growth factors \& returns}
+\begin{formulabox}
+\[ G_X:=\sqrt[n]{x_1x_2\cdots x_n},\quad x_i>0,\qquad \log G_X=\frac1n\sum_{i=1}^n\log x_i. \]
+\end{formulabox}
+\begin{intuition}
+Use the GM whenever quantities \emph{multiply}: growth factors $(1+r)$, returns, index chains.
+The AM of factors overstates compounded performance.
+\end{intuition}
+\begin{example}
+Yearly turnover growth factors $1.20,\,0.85,\,1.40,\,1.25$.\\
+AM $=\frac{1.20+0.85+1.40+1.25}{4}=1.175$ ($+17.5\%$). \quad
+GM $=\sqrt[4]{1.20\cdot0.85\cdot1.40\cdot1.25}=1.1559$ ($+15.59\%$).\\
+Only the GM ($+15.59\%$) reproduces the \emph{actual} final turnover. The AM would predict too
+much.
+\end{example}
+\begin{example}[The classic trap]
+A share does $+100\%$ then $-50\%$. ``Average return'' by AM $=\tfrac12(100\%-50\%)=+25\%$.
+But GM $=\sqrt{2\cdot 0.5}=1\Rightarrow 0\%$ — you actually \textbf{broke even}. The honest
+average growth is $0\%$.
+\end{example}
+
+\subsection{Harmonic mean — for rates / ``per-unit'' averages}
+\begin{formulabox}
+\[ H_X:=\frac{n}{\sum_{j=1}^n \frac1{x_j}},\qquad x_i>0. \]
+\end{formulabox}
+\begin{intuition}
+Use the HM when you average \textbf{rates over a fixed base} (km/h over a fixed distance,
+price per share for a fixed money amount). The relevant quantity (time $=d/v$) has the rate in
+the \emph{denominator}.
+\end{intuition}
+\begin{example}
+Two trucks at $60$ and $80$ km/h over $d=420$ km. Naive AM speed $=70\Rightarrow d/70=6$\,h —
+\textbf{wrong}. True times: $7$\,h and $5.25$\,h $\Rightarrow \bar t=6.125$\,h. Using
+$H_V=\frac{2}{1/60+1/80}=\tfrac{480}{7}\approx68.57\Rightarrow d/H_V=6.125$\,h — \textbf{correct}.
+\end{example}
+\begin{formulabox}
+\textbf{Inequality of means} (all positive, not all equal): $\;H_X<G_X<\bar x$.\\
+For $2,6,12,9$: $\;4.645<6<7.25$.
+\end{formulabox}
+
+%==================================================================
+\section{Measures of dispersion}
+
+\subsection{Range and mean absolute deviation}
+\begin{formulabox}
+Range $:=x_{\max}-x_{\min}$. \qquad
+$\mathrm{MAD}:=\dfrac1n\sum_{j=1}^n |x_j-\bar x|$.
+\end{formulabox}
+
+\subsection{Variance and standard deviation}
+\begin{formulabox}
+\[ s_X^2:=\frac1n\sum_{j=1}^n (x_j-\bar x)^2=\sum_{j=1}^k h_j(x_j-\bar x)^2,\qquad s_X:=+\sqrt{s_X^2}. \]
+\textbf{Properties.} (1) $s_X^2\ge0$. \;(2) Shift-invariant: $y_i=x_i+a\Rightarrow s_Y^2=s_X^2$. \;
+(3) Scale: $z_i=b\,x_i\Rightarrow s_Z^2=b^2 s_X^2$, so $s_Z=|b|\,s_X$.
+\end{formulabox}
+\begin{example}
+$x_i=4,5,6$ with $h_i=\tfrac14,\tfrac12,\tfrac14\Rightarrow\bar x=5$.\\
+$s_X^2=\tfrac14(4-5)^2+\tfrac12(0)+\tfrac14(6-5)^2=\tfrac14+\tfrac14=\tfrac12,\quad s_X=\tfrac1{\sqrt2}\approx0.7071.$
+\end{example}
+\begin{example}[20 values]
+$3,5,9,9,6,6,3,7,7,6,7,6,5,7,6,9,6,5,3,5$: $\bar x=6,\ s_X^2=3.1,\ s_X=1.761$.
+\end{example}
+
+\paragraph{Continuous (density) version.} If a density $h(x)$ approximates the data,
+$\bar x=\int x\,h(x)\,dx$ and $s_X^2=\int (x-\bar x)^2 h(x)\,dx$. For the parabola
+$h(x)=\tfrac32(x-\tfrac12 x^2)$ on $(0,2)$: $\bar x=1$ (symmetry) and $s_X^2=\tfrac15$,
+$s_X\approx0.4472$.
+
+\subsection{Steiner's theorem \& the minimum property}
+\begin{formulabox}
+\textbf{Steiner (translation) theorem.} For any $d\in\mathbb{R}$:
+\[ \frac1n\sum_j(x_j-\bar x)^2=\frac1n\sum_j(x_j-d)^2-(\bar x-d)^2. \]
+Since $(\bar x-d)^2\ge0$, the spread about $\bar x$ is the \textbf{smallest} possible:
+\[ \mathrm{RSS}(d)=\sum_j(x_j-d)^2 \ \text{is minimised at}\ d=\bar x \quad(\text{least squares}). \]
+\textbf{Special case } $d=0$: \;$\displaystyle s_X^2=\overline{x^2}-\bar x^2=\frac1n\sum_j x_j^2-\bar x^2$ (shortcut formula).
+\end{formulabox}
+\begin{center}\includegraphics[width=0.55\linewidth]{figures/steiner_rss.pdf}\end{center}
+
+\subsection{Coefficient of variation — comparing across scales}
+\begin{formulabox}
+\[ \mathrm{CV}_X:=\frac{s_X}{|\bar x|}\quad(\bar x\neq0). \]
+A \emph{relative}, unit-free dispersion → compares data sets of different magnitude.
+\end{formulabox}
+\begin{example}
+VW: $s=10.28,\ \bar x=174.56\Rightarrow \mathrm{CV}=0.0589$. \;
+BMW: $s=4.68,\ \bar x=36.96\Rightarrow \mathrm{CV}=0.1266$. \;
+Despite a smaller absolute $s$, BMW is \textbf{more volatile in relative terms}.
+(Portfolio-theory cousin: this is the idea behind the Sharpe ratio's normalisation.)
+\end{example}
+\begin{mistake}
+Forgetting property (3): converting DM$\to$euro multiplies values by a constant $b$, so the
+\textbf{variance changes by} $b^2$ (not $b$), while the \textbf{CV is unchanged}.
+\end{mistake}
+
+%==================================================================
+\section{Robust measures}
+\begin{intuition}
+Mean and variance are \textbf{sensitive to outliers}. Order-statistic measures (median,
+quartiles, IQR) barely move when one value explodes — they are \textbf{robust}.
+\end{intuition}
+
+\subsection{Median}
+\begin{formulabox}
+$x_{\text{Med}}$ satisfies $\mathrm{relF}(X\le x_{\text{Med}})\ge50\%$ and
+$\mathrm{relF}(X\ge x_{\text{Med}})\ge50\%$. For the ordered sample:
+\[ x_{\text{Med}}=\begin{cases} x_{(n+1)/2} & n\text{ odd}\\[2pt]
+\tfrac12\big(x_{n/2}+x_{n/2+1}\big) & n\text{ even.}\end{cases} \]
+\end{formulabox}
+\begin{example}
+$4,7,7,7,12,12,13,16,19,23,23,97$ ($n=12$): $\bar x=20$ but $x_{\text{Med}}=\tfrac12(12+13)=12.5$.
+The outlier $97$ drags the mean up; the median stays put.
+\end{example}
+\begin{center}\includegraphics[width=0.6\linewidth]{figures/outlier.pdf}\end{center}
+
+\subsection{Quartiles and quantiles}
+\begin{formulabox}
+The \textbf{$q$-quantile} $x_{[q]}$ ($0<q<1$) splits the data so that
+$\mathrm{relF}(X\le x_{[q]})\ge q$ and $\mathrm{relF}(X\ge x_{[q]})\ge 1-q$. Computation on the
+ordered sample:
+\[ x_{[q]}=\begin{cases}\tfrac12\big(x_{nq}+x_{nq+1}\big) & nq\in\mathbb{Z}\\[2pt]
+x_{\lceil nq\rceil} & \text{otherwise.}\end{cases} \]
+Quartiles $Q_1=x_{[0.25]},\ Q_2=x_{[0.5]}=x_{\text{Med}},\ Q_3=x_{[0.75]}$.
+\end{formulabox}
+\begin{example}
+$n=20$ company turnovers, $q=0.80$: $nq=16$ is an integer, so
+$x_{[0.80]}=\tfrac12(x_{16}+x_{17})=\tfrac12(46656+51854)=49255$.
+\end{example}
+\begin{mistake}
+Using the integer/non-integer rule backwards. If $nq$ is an \textbf{integer}, \emph{average}
+$x_{nq}$ and $x_{nq+1}$. If \textbf{not}, round \emph{up} ($\lceil nq\rceil$) and take that single
+value.
+\end{mistake}
+
+\subsection{IQR, quartile deviation, five-point summary, box plot}
+\begin{formulabox}
+$\mathrm{IQR}:=Q_3-Q_1$ (middle 50\%). \quad
+$\mathrm{QD}:=\dfrac{(Q_3-Q_2)+(Q_2-Q_1)}{2}=\dfrac{\mathrm{IQR}}{2}$.\\[3pt]
+\textbf{Five-point summary} $(x_{\min},\,x_{[0.25]},\,x_{\text{Med}},\,x_{[0.75]},\,x_{\max})$,
+drawn as a \textbf{box plot}.
+\end{formulabox}
+\begin{center}\includegraphics[width=0.62\linewidth]{figures/boxplot.pdf}\end{center}
+\begin{center}\includegraphics[width=0.62\linewidth]{figures/means.pdf}\end{center}
+
+%==================================================================
+\section*{Chapter 2 — mastery checklist}
+\addcontentsline{toc}{section}{Mastery checklist}
+\begin{enumerate}[nosep]
+  \item Pick the right mean: AM (additive), GM (growth/returns), HM (rates over fixed base); know $H<G<\bar x$.
+  \item State the 3 properties of $\bar x$ (central, shift, scale).
+  \item Compute variance two ways (definition \& shortcut $\overline{x^2}-\bar x^2$); know shift-invariance and $b^2$-scaling.
+  \item State \& use Steiner's theorem and the least-squares / minimum property.
+  \item Use the CV to compare dispersion across scales (BMW vs VW).
+  \item Compute median, quartiles, $q$-quantiles with the integer/round-up rule; build IQR, QD, the five-point summary and box plot.
+\end{enumerate}
+
+\end{document}

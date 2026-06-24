@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch.9 — Distribution Playground</title>
+<link rel="stylesheet" href="../assets/shared.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/contrib/auto-render.min.js"></script>
+<style>
+  *{box-sizing:border-box;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;}
+  .wrap{max-width:1000px;margin:18px auto;padding:0 18px;display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .card.full{grid-column:1 / -1;}
+  h2{font-size:16px;color:var(--fsblue);margin:0 0 12px;}
+  canvas{width:100%;height:auto;border:1px solid #e3e7ec;border-radius:8px;background:#fff;}
+  label{font-size:13px;color:#5a6573;display:block;margin:10px 0 2px;}
+  input[type=range]{width:100%;}
+  input[type=number]{width:70px;padding:5px;border:1px solid #cdd4dd;border-radius:6px;}
+  .v{font-weight:700;color:var(--fsblue);}
+  .res{background:var(--grey);border-radius:8px;padding:10px;margin-top:10px;font-size:14px;}
+  .res b{color:var(--red);font-size:18px;}
+  .note{font-size:12px;color:#5a6573;line-height:1.5;margin-top:8px}
+  .legend{display:flex;gap:16px;font-size:12px;color:#5a6573;margin-top:8px;flex-wrap:wrap;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .swatch{display:inline-block;width:14px;height:4px;border-radius:2px;}
+  .valid{font-size:12px;font-weight:600;border-radius:8px;padding:7px 9px;margin-top:8px;line-height:1.45;}
+  .valid.ok{background:#e7f3ec;color:var(--green);}
+  .valid.bad{background:#fbeaea;color:var(--red);}
+  .toggle{display:inline-flex;border:1px solid #cdd4dd;border-radius:8px;overflow:hidden;margin:4px 0 6px;}
+  .toggle button{border:none;background:#fff;color:#5a6573;padding:6px 14px;font-weight:600;cursor:pointer;font-size:13px;}
+  .toggle button.on{background:var(--fsblue);color:#fff;}
+  .stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}
+  .statbox{background:var(--grey);border-radius:8px;padding:8px 10px;text-align:center;}
+  .statbox .lab{font-size:11px;color:#5a6573;text-transform:uppercase;letter-spacing:.4px;}
+  .statbox .val{font-size:18px;font-weight:700;color:var(--fsblue);}
+  @media(max-width:760px){
+    .wrap{grid-template-columns:1fr;}
+    .card.full{grid-column:auto;}
+  }
+</style>
+</head>
+<body data-chapter="9" data-part="II">
+<script src="../assets/site.js"></script>
+<header>
+  <h1>Chapter 9 · Distribution Playground</h1>
+  <p>The four named distributions of the chapter — uniform, Bernoulli, binomial, normal — made hands-on. Slide, read \(f(x)\), \(E\) and \(V\) live, and standardize to the z-table.</p>
+</header>
+<div class="wrap">
+
+  <!-- ===================== TOP GUIDANCE ===================== -->
+  <div class="card full">
+    <div class="howto" style="margin:0">
+      <h4>What to try first</h4>
+      <p>This page covers the whole chapter. Work top to bottom: <b>Uniform</b> (a flat distribution — the die and the subway), <b>Bernoulli</b> (one yes/no trial), <b>Binomial</b> (many independent Bernoulli trials), and the <b>Normal</b> bell. In each card, move the controls and watch <span class="gloss" tabindex="0" data-tip="Expected value (mean) — the long-run average of \(X\).">\(E(X)\)</span> and <span class="gloss" tabindex="0" data-tip="Variance — the average squared distance from the mean. Spread of \(X\).">\(V(X)\)</span> update. Then open the self-checks and answer before revealing.</p>
+      <p>Symbols you'll meet: <span class="gloss" tabindex="0" data-tip="The probability/density function: the height \(f(x)\) at each value \(x\).">\(f(x)\)</span>,
+        <span class="gloss" tabindex="0" data-tip="\(q = 1 - p\), the probability of failure (the complement of a success).">\(q = 1-p\)</span>,
+        <span class="gloss" tabindex="0" data-tip="\(npq = n\cdot p\cdot(1-p)\) = the binomial variance \(V(X)\).">\(npq\)</span>,
+        <span class="gloss" tabindex="0" data-tip="\(\Phi(z)\) = the standard-normal table value = \(P(Z \le z)\), the area to the left of \(z\).">\(\Phi(z)\)</span>,
+        <span class="gloss" tabindex="0" data-tip="Standardizing: \(z = (x - \mu)/\sigma\) rewrites any normal \(X\) as the standard \(N(0,1)\) so one table works.">\(z = (x-\mu)/\sigma\)</span>.</p>
+    </div>
+  </div>
+
+  <!-- ===================== UNIFORM ===================== -->
+  <div class="card">
+    <h2>Uniform distribution</h2>
+    <div class="toggle" id="uToggle">
+      <button id="uDisc" class="on" onclick="setUniform('disc')">Discrete \(U(m)\)</button>
+      <button id="uCont" onclick="setUniform('cont')">Continuous \(U(a,b)\)</button>
+    </div>
+    <div id="uDiscCtl">
+      <label>\(m\) = <span class="v" id="ml">6</span> &nbsp; (values \(1,2,\dots,m\) — e.g. a die has \(m=6\))</label>
+      <input type="range" id="m" min="2" max="20" value="6" oninput="drawUni()">
+    </div>
+    <div id="uContCtl" style="display:none">
+      <label>\(a\) = <input type="number" id="ua" value="0" oninput="drawUni()">
+        &nbsp; \(b\) = <input type="number" id="ub" value="10" oninput="drawUni()"> &nbsp; (interval \([a,b]\) — e.g. subway every 10 min)</label>
+    </div>
+    <canvas id="uni" width="520" height="220"></canvas>
+    <div class="stats3">
+      <div class="statbox"><div class="lab" id="uflab">f(x)</div><div class="val" id="uf">—</div></div>
+      <div class="statbox"><div class="lab">\(E(X)\)</div><div class="val" id="ue">—</div></div>
+      <div class="statbox"><div class="lab">\(V(X)\)</div><div class="val" id="uv">—</div></div>
+    </div>
+    <p class="note" id="unote"></p>
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>Set <b>\(m = 6\)</b> (discrete): every bar is the same height <span class="gloss" tabindex="0" data-tip="Each of the \(m\) outcomes is equally likely, so \(f(x)=1/m\).">\(1/m = 1/6\)</span>, \(E = 3.5\), \(V = 35/12\). Switch to <b>Continuous</b> with \(a = 0\), \(b = 10\) (the subway): the flat density has height \(1/(b-a) = 0.1\), \(E = 5\), \(V = 100/12\).</p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> For the continuous uniform \(U(2, 8)\), what are \(f(x)\), \(E(X)\) and \(V(X)\)?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(f(x) = 1/(b-a) = 1/6 \approx 0.167\) on \([2,8]\); \(E(X) = (a+b)/2 = 5\); \(V(X) = (b-a)^2/12 = 36/12 = 3\).</div>
+    </div>
+  </div>
+
+  <!-- ===================== BERNOULLI ===================== -->
+  <div class="card">
+    <h2>Bernoulli distribution</h2>
+    <p class="note" style="margin-top:0">One single success/failure trial. \(X = 1\) with probability \(p\) (success), \(X = 0\) with probability <span class="gloss" tabindex="0" data-tip="\(q = 1 - p\), the probability of failure.">\(q = 1-p\)</span>.</p>
+    <label>\(p\) = <span class="v" id="bpl">0.42</span> &nbsp; (probability of success)</label>
+    <input type="range" id="bp" min="0.01" max="0.99" step="0.01" value="0.42" oninput="drawBern()">
+    <canvas id="bern" width="520" height="220"></canvas>
+    <div class="stats3">
+      <div class="statbox"><div class="lab">\(E(X)=p\)</div><div class="val" id="bee">—</div></div>
+      <div class="statbox"><div class="lab">\(V(X)=pq\)</div><div class="val" id="bvv">—</div></div>
+      <div class="statbox"><div class="lab">\(\sigma\)</div><div class="val" id="bss">—</div></div>
+    </div>
+    <p class="note">Ludo example (deck p.277): "start by rolling at least one six in three rolls". Success \(p = 1 - (5/6)^3 = 0.4213\), so \(E = 0.4213\), \(V = pq = 0.2438\), \(\sigma = 0.4938\). (The slider steps by 0.01, so it lands on \(p = 0.42\), where the boxes read \(V \approx 0.244\), \(\sigma \approx 0.494\) — the same numbers to 3 decimals.)</p>
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>Slide \(p\) to <b>0.42</b> to match the Ludo example. Notice \(V(X) = p\cdot q\) is largest at \(p = 0.5\) (a fair coin is the most "uncertain") and shrinks to 0 as \(p \to 0\) or \(p \to 1\).</p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> A Bernoulli trial has \(p = 0.5\). What is \(E(X)\) and \(V(X)\)? At which \(p\) is the variance maximal?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(E(X) = p = 0.5\); \(V(X) = pq = 0.5\cdot 0.5 = 0.25\). The variance \(pq\) is maximal at <b>\(p = 0.5\)</b> (the peak of the inverted parabola \(pq\)).</div>
+    </div>
+  </div>
+
+  <!-- ===================== BINOMIAL ===================== -->
+  <div class="card">
+    <h2>Binomial \(B(n, p)\)</h2>
+    <label>\(n\) = <span class="v" id="nl">12</span> &nbsp; (number of independent trials)</label>
+    <input type="range" id="n" min="1" max="40" value="12" oninput="drawBin()">
+    <label>\(p\) = <span class="v" id="pl">0.30</span> &nbsp; (success probability, \(0 \lt p \lt 1\))</label>
+    <input type="range" id="p" min="0.01" max="0.99" step="0.01" value="0.30" oninput="drawBin()">
+    <canvas id="bin" width="520" height="280"></canvas>
+    <div class="legend"><span><i class="swatch" style="background:#003366"></i>exact PMF \(f(x)\)</span><span><i class="swatch" style="background:#961e1e"></i>\(N(np,\) <span class="gloss" tabindex="0" data-tip="\(npq = n\cdot p\cdot(1-p)\) = the binomial variance \(V(X)\).">\(npq\)</span>\()\) normal approx</span></div>
+    <div class="valid" id="binvalid"></div>
+    <div class="res" id="binres"></div>
+    <p class="note">\(E(X)=np\), \(V(X)=\)<span class="gloss" tabindex="0" data-tip="\(npq = n\cdot p\cdot(1-p)\), where \(q = 1-p\) (probability of failure).">\(npq\)</span>\(=np(1-p)\). \(p\lt 0.5\) right-skews, \(p\gt 0.5\) left-skews, \(p=0.5\) symmetric. The red curve is the normal approximation — only trustworthy when \(np \ge 5\) and \(n(1-p) \ge 5\) (it dims when the rule fails). It is a <b>shape guide</b> (its peak is scaled to fit the box), not a strict same-scale density overlay.</p>
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>Default \(n = 12\), \(p = 0.30\) is the polling example (deck p.282): \(\mu = 3.6\), \(\sigma = 1.5875\). Note the validity strip is <b>red</b> here because \(np = 3.6 \lt 5\) — the normal approximation is not yet reliable. Push \(n\) up to ~20 and watch it turn green and the red bell hug the bars. Drop \(n\) to 1 and the bell (now dimmed) still fits the box — it never shoots off-canvas.</p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Set \(n = 12\), \(p = 0.30\). What is \(P(X \gt 6)\) (a left majority in the sample)?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(P(X \gt 6) = 1 - F_B(6; 12, 0.3) = 1 - 0.9614 = 0.0386\) (deck p.282).</div>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check (mistake to avoid).</b> You draw 3 balls <i>without</i> replacement from an urn. Is \(X\) = number of red balls binomial?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer"><b>No.</b> Without replacement the trials are not independent and \(p\) changes after each draw — that is the <i>hypergeometric</i> distribution. The binomial needs constant \(p\) and independence (sampling <i>with</i> replacement, or an infinite population).</div>
+    </div>
+  </div>
+
+  <!-- ===================== NORMAL ===================== -->
+  <div class="card">
+    <h2>Normal probability calculator</h2>
+    <p class="note" style="margin-top:0">Example: stock return \(X \sim N(\mu = 8\%, \sigma = 25\%)\); find the chance the return lands between 0% and 20%.</p>
+    <label>\(\mu\) <input type="number" id="mu" value="8" oninput="drawNorm()">
+       &nbsp; \(\sigma\) <input type="number" id="sig" value="25" oninput="drawNorm()"> &nbsp;<span class="note" style="margin:0">(\(\mu\) = mean, \(\sigma\) = standard deviation)</span></label>
+    <label>Compute \(P(\) <input type="number" id="lo" value="0" oninput="drawNorm()"> \(\lt X \le\)
+       <input type="number" id="hi" value="20" oninput="drawNorm()"> \()\)</label>
+    <canvas id="norm" width="520" height="240"></canvas>
+    <div class="res" id="normres"></div>
+    <p class="note">The calculator standardizes <span class="gloss" tabindex="0" data-tip="Rewrite \(X\) as the standard normal \(Z\) so one table covers every normal.">\(z = (x-\mu)/\sigma\)</span> and reads <span class="gloss" tabindex="0" data-tip="\(\Phi(z)\) = standard-normal CDF = the z-table value = \(P(Z \le z)\).">\(\Phi(z)\)</span>. For a continuous normal, \(P(X = a) = 0\), so \(\lt, \le, \gt, \ge\) give the <b>same</b> area — the mixed \(\lt\) and \(\le\) above is not a typo.</p>
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>Keep \(\mu = 8\), \(\sigma = 25\), interval \(0 \to 20\) to reproduce the study-guide answer <b>0.3099</b>. Then try a <b>symmetric</b> interval: \(\mu = 0\), \(\sigma = 1\), from \(-1\) to \(1\) gives \(D(1) \approx 0.6827\); from \(-2\) to \(2\) gives \(D(2) \approx 0.9545\) — the 68–95–99.7 rule. (The deck's 4-decimal table truncates these to \(D(1)=0.6826\) and \(D(2)=0.9544\); the small last-digit gap is just rounding.)</p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> For \(Z \sim N(0,1)\), what is \(P(-1.96 \le Z \le 1.96)\)? (Type \(\mu=0\), \(\sigma=1\), \(-1.96 \to 1.96\).)</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">\(P(-1.96 \le Z \le 1.96) = 2\Phi(1.96) - 1 = 0.95 = D(1.96)\) — the famous interval holding 95% of a normal.</div>
+    </div>
+  </div>
+
+</div>
+<script>
+const fsblue="#003366",fsgold="#b48c28",red="#961e1e",green="#14552d";
+
+/* ---------- DPR-sharp canvas helper ----------
+   Each canvas keeps its design (CSS-pixel) width/height in dataset.
+   We set the backing store to design×dpr, scale the context once, and
+   ALL draw code below uses these stored design dims (never canvas.width). */
+function setupCanvas(c){
+  const dpr=window.devicePixelRatio||1;
+  // design size = the CSS attribute size, captured once
+  if(!c.dataset.dw){ c.dataset.dw=c.getAttribute('width'); c.dataset.dh=c.getAttribute('height'); }
+  const dw=+c.dataset.dw, dh=+c.dataset.dh;
+  c.width=Math.round(dw*dpr); c.height=Math.round(dh*dpr);
+  const x=c.getContext('2d');
+  x.setTransform(dpr,0,0,dpr,0,0);           // 1 unit = 1 CSS pixel
+  return {x,W:dw,H:dh};
+}
+
+function comb(n,k){if(k<0||k>n)return 0;k=Math.min(k,n-k);let r=1;for(let i=0;i<k;i++)r=r*(n-i)/(i+1);return r;}
+function binpmf(x,n,p){return comb(n,x)*Math.pow(p,x)*Math.pow(1-p,n-x);}
+// normal cdf via erf approximation
+function erf(x){const t=1/(1+0.3275911*Math.abs(x));
+  const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);
+  return x>=0?y:-y;}
+function Phi(z){return 0.5*(1+erf(z/Math.SQRT2));}
+function normpdf(x,mu,s){return Math.exp(-0.5*((x-mu)/s)**2)/(s*Math.sqrt(2*Math.PI));}
+
+/* ===================== UNIFORM ===================== */
+let uniMode='disc';
+function setUniform(mode){
+  uniMode=mode;
+  document.getElementById('uDisc').classList.toggle('on',mode==='disc');
+  document.getElementById('uCont').classList.toggle('on',mode==='cont');
+  document.getElementById('uDiscCtl').style.display = mode==='disc'?'':'none';
+  document.getElementById('uContCtl').style.display = mode==='cont'?'':'none';
+  drawUni();
+}
+function drawUni(){
+  const c=document.getElementById('uni');const{x,W,H}=setupCanvas(c);const pad=36;
+  x.clearRect(0,0,W,H);
+  x.strokeStyle="#aab2bd";x.beginPath();x.moveTo(pad,H-pad);x.lineTo(W-pad,H-pad);x.stroke();
+
+  if(uniMode==='disc'){
+    const m=+document.getElementById('m').value;
+    document.getElementById('ml').textContent=m;
+    const f=1/m, E=(m+1)/2, V=(m*m-1)/12;
+    const bw=(W-2*pad)/m;                     // m equal slots fill the plot (centered)
+    const barH=H-2*pad;                      // every bar same height (flat)
+    for(let k=1;k<=m;k++){
+      x.fillStyle=fsblue;
+      x.fillRect(pad+(k-0.5)*bw+1,H-pad-barH,bw-2,barH);
+    }
+    // x labels (thinned)
+    const step=Math.max(1,Math.ceil(m/14));
+    x.fillStyle="#5a6573";x.font="10px sans-serif";x.textAlign="center";x.textBaseline="alphabetic";
+    for(let k=1;k<=m;k++) if(k===1||k===m||k%step===0) x.fillText(k,pad+(k-0.5)*bw,H-pad+13);
+    // f(x) tick on the bar top
+    x.textAlign="left";x.fillText("f(x)=1/m="+f.toFixed(3),pad+4,H-pad-barH-5);
+    x.textAlign="start";
+    document.getElementById('uflab').textContent='f(x)=1/m (probability)';
+    document.getElementById('uf').textContent=f.toFixed(3);
+    document.getElementById('ue').textContent=E.toFixed(2);
+    document.getElementById('uv').textContent=V.toFixed(3);
+    document.getElementById('unote').innerHTML="Discrete U("+m+") on {1,…,"+m+"}. E=(m+1)/2, V=(m²−1)/12. A die is U(6): E=3.5, V=2.917, σ=1.708.";
+  }else{
+    let a=+document.getElementById('ua').value, b=+document.getElementById('ub').value;
+    if(!isFinite(a))a=0; if(!isFinite(b))b=10;
+    if(a===b)b=a+1;                          // guard degenerate interval
+    if(a>b){const t=a;a=b;b=t;}
+    const w=b-a;
+    const f=1/w, E=(a+b)/2, V=w**2/12;
+    // shared x-axis window [a-0.15w, b+0.15w] so [a,b] maps to actual a,b (wider w => wider box)
+    const wlo=a-0.15*w, whi=b+0.15*w;
+    const sx=v=>pad+(v-wlo)/(whi-wlo)*(W-2*pad);
+    const x0=sx(a), x1=sx(b);
+    // height proportional to 1/(b-a) against a fixed reference density (fRef=1/6),
+    // clamped to the box: widening the interval visibly lowers/flattens the density.
+    const fRef=1/6, plotH=H-2*pad;
+    const boxH=Math.min(plotH, plotH*f/fRef);
+    const topY=(H-pad)-boxH;
+    x.fillStyle=fsblue+"33";x.fillRect(x0,topY,x1-x0,boxH);
+    x.strokeStyle=fsblue;x.lineWidth=2;
+    x.beginPath();
+    x.moveTo(pad,H-pad);x.lineTo(x0,H-pad);x.lineTo(x0,topY);x.lineTo(x1,topY);x.lineTo(x1,H-pad);x.lineTo(W-pad,H-pad);
+    x.stroke();x.lineWidth=1;
+    x.fillStyle="#5a6573";x.font="10px sans-serif";x.textAlign="center";x.textBaseline="alphabetic";
+    x.fillText("a="+a,x0,H-pad+13);x.fillText("b="+b,x1,H-pad+13);
+    x.textAlign="left";x.fillStyle=fsblue;x.fillText("f(x)=1/(b−a)="+f.toFixed(3),x0+6,topY-5);
+    x.fillStyle="#5a6573";x.fillText("shape is schematic; height=1/(b−a)="+f.toFixed(3)+", width=b−a="+w,pad+2,pad-3);
+    x.textAlign="start";
+    document.getElementById('uflab').textContent='f(x)=1/(b−a) (density)';
+    document.getElementById('uf').textContent=f.toFixed(3);
+    document.getElementById('ue').textContent=E.toFixed(2);
+    document.getElementById('uv').textContent=V.toFixed(3);
+    document.getElementById('unote').innerHTML="Continuous U("+a+","+b+") on ["+a+","+b+"]. E=(a+b)/2, V=(b−a)²/12. Subway every 10 min is U(0,10): E=5, V=8.333, σ=2.887. Note: f(x) here is a <b>density</b> (a height), not a probability — when b−a&lt;1 it can exceed 1, which is fine because the <i>area</i> over [a,b] still equals 1.";
+  }
+}
+
+/* ===================== BERNOULLI ===================== */
+function drawBern(){
+  const p=+document.getElementById('bp').value, q=1-p;
+  document.getElementById('bpl').textContent=p.toFixed(2);
+  const c=document.getElementById('bern');const{x,W,H}=setupCanvas(c);const pad=40;
+  x.clearRect(0,0,W,H);
+  const plotH=H-2*pad;
+  x.strokeStyle="#aab2bd";x.beginPath();x.moveTo(pad,H-pad);x.lineTo(W-pad,H-pad);x.stroke();
+  // two bars: x=0 (q) and x=1 (p)
+  const bars=[{xv:0,h:q,lab:"x=0  (failure)  f=q"},{xv:1,h:p,lab:"x=1  (success)  f=p"}];
+  const slot=(W-2*pad)/2, bw=slot*0.46;
+  bars.forEach((bb,i)=>{
+    const cx=pad+slot*(i+0.5);
+    const hh=bb.h*plotH;
+    x.fillStyle=fsblue;x.fillRect(cx-bw/2,H-pad-hh,bw,hh);
+    x.fillStyle="#5a6573";x.font="11px sans-serif";x.textAlign="center";x.textBaseline="alphabetic";
+    x.fillText(bb.lab,cx,H-pad+15);
+    x.fillStyle=fsblue;x.font="12px sans-serif";x.fillText(bb.h.toFixed(3),cx,H-pad-hh-6);
+  });
+  x.textAlign="start";
+  document.getElementById('bee').textContent=p.toFixed(4);
+  document.getElementById('bvv').textContent=(p*q).toFixed(4);
+  document.getElementById('bss').textContent=Math.sqrt(p*q).toFixed(4);
+}
+
+/* ===================== BINOMIAL ===================== */
+function drawBin(){
+  const n=+document.getElementById('n').value,p=+document.getElementById('p').value;
+  document.getElementById('nl').textContent=n;document.getElementById('pl').textContent=p.toFixed(2);
+  const c=document.getElementById('bin');const{x,W,H}=setupCanvas(c);const pad=36;
+  x.clearRect(0,0,W,H);
+  const probs=[];let fmax=0;for(let k=0;k<=n;k++){probs.push(binpmf(k,n,p));fmax=Math.max(fmax,probs[k]);}
+  const bw=(W-2*pad)/(n+1);
+  // y-axis probability ticks (3dp when distribution is flat so labels stay readable)
+  const decs = fmax<0.2 ? 3 : 2;
+  x.strokeStyle="#aab2bd";x.beginPath();x.moveTo(pad,H-pad);x.lineTo(W-pad,H-pad);x.stroke();
+  x.fillStyle="#5a6573";x.font="9px sans-serif";x.textAlign="right";x.textBaseline="middle";
+  for(let t=0;t<=4;t++){
+    const frac=t/4,yv=H-pad-frac*(H-2*pad);
+    x.strokeStyle="#eef1f5";x.beginPath();x.moveTo(pad,yv);x.lineTo(W-pad,yv);x.stroke();
+    x.fillStyle="#5a6573";x.fillText((frac*fmax).toFixed(decs),pad-4,yv);
+  }
+  // y-axis title
+  x.save();x.translate(11,H/2);x.rotate(-Math.PI/2);x.textAlign="center";x.textBaseline="middle";
+  x.fillStyle="#5a6573";x.font="10px sans-serif";x.fillText("probability f(x)",0,0);x.restore();
+  x.textAlign="start";x.textBaseline="alphabetic";
+  // thin x-axis tick density so labels never collide
+  const step=Math.max(1,Math.ceil((n+1)/16));
+  for(let k=0;k<=n;k++){
+    const h=probs[k]/fmax*(H-2*pad);
+    x.fillStyle=fsblue;x.fillRect(pad+k*bw+1,H-pad-h,bw-2,h);
+    if(k%step===0){x.fillStyle="#5a6573";x.font="9px sans-serif";x.textAlign="center";x.fillText(k,pad+k*bw+bw/2,H-pad+12);x.textAlign="start";}
+  }
+  // normal approx — scale by max(fmax, pdf-peak) so the bell ALWAYS fits the plot box
+  const mu=n*p,sd=Math.sqrt(n*p*(1-p));
+  const npOK = (n*p>=5 && n*(1-p)>=5);
+  const scale=Math.max(fmax, normpdf(mu,mu,sd));   // bounds curve peak to plotH
+  x.strokeStyle=red;x.globalAlpha = npOK?1:0.32;   // dim when approximation is poor
+  x.setLineDash(npOK?[]:[5,4]);
+  x.lineWidth=2;x.beginPath();
+  let started=false;
+  for(let px=pad;px<=W-pad;px++){
+    const kk=(px-pad)/(W-2*pad)*(n+1)-0.5;
+    let yy=normpdf(kk,mu,sd)/scale*(H-2*pad);
+    const yp=H-pad-yy;
+    if(!started){x.moveTo(px,yp);started=true;}else x.lineTo(px,yp);
+  }
+  x.stroke();x.lineWidth=1;x.setLineDash([]);x.globalAlpha=1;
+
+  // validity strip
+  const vb=document.getElementById('binvalid');
+  vb.className='valid '+(npOK?'ok':'bad');
+  vb.innerHTML = (npOK?'✓ Normal approximation valid here':'✗ Normal approximation NOT reliable here')+
+    ` — np = ${(n*p).toFixed(2)}, n(1−p) = ${(n*(1-p)).toFixed(2)} (rule of thumb: both ≥ 5).`;
+
+  document.getElementById('binres').innerHTML=`E(X)=np=<b>${mu.toFixed(2)}</b> &nbsp; V(X)=npq=<b>${(n*p*(1-p)).toFixed(2)}</b> &nbsp; σ=${sd.toFixed(3)}`;
+}
+
+/* ===================== NORMAL ===================== */
+function drawNorm(){
+  const muRaw=document.getElementById('mu').value.trim();
+  const sigRaw=document.getElementById('sig').value.trim();
+  const mu=muRaw===''?0:(+muRaw||0);
+  const s=Math.abs(sigRaw===''?1:(+sigRaw||1))||1;
+  const sigBad = sigRaw!=='' && !(+sigRaw>0);   // user typed σ≤0 or non-numeric
+  // coerce empty lo/hi to sensible defaults so z/prob never become NaN
+  const loRaw=document.getElementById('lo').value.trim();
+  const hiRaw=document.getElementById('hi').value.trim();
+  let lo=loRaw===''?mu-s:(+loRaw),hi=hiRaw===''?mu+s:(+hiRaw);
+  if(!isFinite(lo))lo=mu-s;if(!isFinite(hi))hi=mu+s;
+  // sort so lo<=hi (swap if reversed)
+  let swapped=false;if(lo>hi){const tmp=lo;lo=hi;hi=tmp;swapped=true;}
+  const c=document.getElementById('norm');const{x,W,H}=setupCanvas(c);const pad=34;
+  x.clearRect(0,0,W,H);
+  const xmin=mu-4*s,xmax=mu+4*s;const sx=v=>pad+(v-xmin)/(xmax-xmin)*(W-2*pad);
+  const ymax=normpdf(mu,mu,s);const sy=v=>H-pad-v/ymax*(H-2*pad);
+  // shaded area — only when the interval overlaps the visible ±4σ window
+  const fillLo=Math.max(lo,xmin), fillHi=Math.min(hi,xmax);
+  if(fillLo<fillHi){
+    x.fillStyle=fsgold+"66";x.beginPath();x.moveTo(sx(fillLo),sy(0));
+    for(let v=fillLo;v<=fillHi;v+=(xmax-xmin)/300)x.lineTo(sx(v),sy(normpdf(v,mu,s)));
+    x.lineTo(sx(fillHi),sy(0));x.closePath();x.fill();
+  }
+  // curve
+  x.strokeStyle=fsblue;x.lineWidth=2;x.beginPath();
+  for(let px=pad;px<=W-pad;px++){const v=xmin+(px-pad)/(W-2*pad)*(xmax-xmin);const yy=sy(normpdf(v,mu,s));if(px===pad)x.moveTo(px,yy);else x.lineTo(px,yy);}
+  x.stroke();x.lineWidth=1;
+  x.strokeStyle="#aab2bd";x.beginPath();x.moveTo(pad,sy(0));x.lineTo(W-pad,sy(0));x.stroke();
+  x.strokeStyle=red;x.setLineDash([4,3]);x.beginPath();x.moveTo(sx(mu),sy(0));x.lineTo(sx(mu),sy(ymax));x.stroke();x.setLineDash([]);
+  // axis labels: mu, mu±sigma
+  x.fillStyle="#5a6573";x.font="9px sans-serif";x.textAlign="center";x.textBaseline="alphabetic";
+  x.fillText("μ",sx(mu),H-pad+12);
+  if(mu-s>xmin)x.fillText("μ−σ",sx(mu-s),H-pad+12);
+  if(mu+s<xmax)x.fillText("μ+σ",sx(mu+s),H-pad+12);
+  x.textAlign="start";
+  const zlo=(lo-mu)/s,zhi=(hi-mu)/s;const prob=Phi(zhi)-Phi(zlo);
+  const sigHint=sigBad?`<span style="color:#961e1e">σ must be &gt; 0; using σ = 1.</span><br>`:'';
+  const hint=sigHint+(swapped?`<span style="color:#961e1e">lo &gt; hi — swapped so lo ≤ hi.</span><br>`:'');
+  document.getElementById('normres').innerHTML=hint+
+    `z<sub>lo</sub>=(${lo}−${mu})/${s}=${zlo.toFixed(3)}, z<sub>hi</sub>=${zhi.toFixed(3)}<br>`+
+    `P = Φ(${zhi.toFixed(2)})−Φ(${zlo.toFixed(2)}) = ${Phi(zhi).toFixed(4)}−${Phi(zlo).toFixed(4)} = <b>${prob.toFixed(4)}</b>`;
+}
+
+function drawAll(){ drawUni(); drawBern(); drawBin(); drawNorm(); }
+drawAll();
+// re-apply DPR scaling and redraw on resize (e.g. retina move / rotate / zoom)
+let rT;window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(drawAll,120);});
+</script>
+</body>
+</html>

@@ -1,0 +1,320 @@
+\documentclass[11pt]{article}
+\input{../_template/preamble.tex}
+
+\title{\textcolor{fsblue}{\textbf{Chapter 1 — Statistical Attributes and Variables}}\\[2pt]
+\large Frankfurt School · Statistics \& Probability · Study Guide}
+\author{Claude — personal tutor}
+\date{}
+
+\begin{document}
+\maketitle
+\hrule
+\vspace{4pt}
+\noindent\textit{Based on the course deck (Schira, ch.~1). Pedagogy: intuition $\to$ formula $\to$
+worked example $\to$ common mistake $\to$ self-check. Every number here was recomputed in Python.}
+\vspace{6pt}
+\hrule
+\tableofcontents
+\vspace{8pt}
+
+%==================================================================
+\section{Statistical units \& populations}
+
+\begin{intuition}
+Before analysing anything you must say \emph{exactly what you are counting}. Like a stock
+screener: ``all companies \textbf{in the S\&P 500}, \textbf{listed}, \textbf{as of 9 June 2025}.''
+That fence --- \textbf{time, space, objectivity} --- is what statisticians formalise.
+\end{intuition}
+
+A \textbf{statistical unit} $\omega$ is one observed object (a company, a customer, a transaction).
+The \textbf{population} $\Omega$ is the set of all units satisfying the \textbf{identification
+criteria (IC)}:
+\begin{formulabox}
+\[ \Omega := \{\,\omega \mid \omega \text{ fulfills (IC)}\,\}. \]
+The IC must fix \textbf{(1) time, (2) space, (3) objectivity}. Synonyms: \emph{statistical mass,
+collective}.
+\end{formulabox}
+
+\begin{example}
+``Registered bankruptcies of building companies in North Rhine-Westphalia in April 2002.''
+Space $=$ NRW, time $=$ April 2002, objectivity $=$ ``registered bankruptcy of a building
+company.'' Unambiguous $\Rightarrow$ a valid population.
+\end{example}
+
+\begin{mistake}
+Saying the population is ``bankruptcies.'' No time/space fence $\Rightarrow$ two analysts would
+disagree on membership. Always state all three IC.
+\end{mistake}
+
+\begin{selfcheck}
+A bank says ``we studied \emph{our customers}.'' Why is that not yet a well-defined population,
+and what three things must they add?
+\hiddenanswer{It lacks the IC. They must fix \textbf{time} (e.g.\ customers as of 31 Dec 2024),
+\textbf{space} (which legal entity / country), and an \textbf{objective rule} for ``customer''
+(e.g.\ holds an active account with $>0$ balance). Only then is membership in $\Omega$ unambiguous.}
+\end{selfcheck}
+
+%==================================================================
+\section{Characteristics $M(\omega)$ vs.\ the statistical variable $X(\omega)$}
+
+\begin{intuition}
+You don't care about the customer as a person --- you care about an \textbf{attribute}: age,
+gender, balance. The \textbf{characteristic} $M(\omega)$ is the raw attribute (it may be a
+\emph{word}). The \textbf{statistical variable} $X(\omega)$ is a rule mapping the unit to a
+\textbf{real number}.
+\end{intuition}
+
+\begin{formulabox}
+\[ X:\ \Omega \to \mathbb{R},\qquad \omega \mapsto X(\omega)=x=\mathrm{Func}(M(\omega)). \]
+Key distinction: $M(\omega)$ \emph{can} be ``green'' or ``married''; $X(\omega)$ is
+\textbf{always} a real number.
+\end{formulabox}
+
+\begin{example}
+Characteristic $M=$ gender $\in\{$male, female, diverse$\}$. A variable $X$ could code
+male$\to 0$, female$\to 1$, diverse$\to 2$. In speech people say ``the variable $X$'', but
+strictly $M$ and $X$ differ.
+\end{example}
+
+\begin{mistake}
+Writing $X(\omega)=$ ``female''. Impossible --- $X$ outputs a number. ``female'' is $M(\omega)$.
+\end{mistake}
+
+\begin{selfcheck}
+Eye colour is recorded as $\{$blue, green, grey, brown$\}$. Is ``blue'' a value of $M$ or $X$?
+\hiddenanswer{Of $M$ (the characteristic). ``blue'' is a non-numeric mode. A variable $X$ would
+have to assign it a real number (e.g.\ blue$\to 1$).}
+\end{selfcheck}
+
+%==================================================================
+\section{Types of characteristics \& measurement scales}
+
+Two \emph{independent} classifications.
+
+\textbf{(A) Content.}
+\begin{itemize}[nosep]
+  \item \textbf{Qualitative} (categories): gender, religion, legal form.
+  \item \textbf{Quantitative} (numbers): age, income, living space, split into
+  \textbf{discrete} (countable: number of children $0,1,2,\dots$) and
+  \textbf{continuous} (any value in an interval: weight $\in[30,300]$\,kg).
+\end{itemize}
+
+\textbf{(B) Measurement scale} (increasing power):
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Scale} & \textbf{Meaningful} & \textbf{Example} & \textbf{Differences?}\\
+\midrule
+Nominal & equal / not equal & nationality, car colour & no\\
+Ordinal & a ranking (order) & grades, league table, IQ rank & no\\
+Cardinal (metric) & size of differences & GDP, revenue, profit & \textbf{yes}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{intuition}
+Credit ratings AAA $>$ AA $>$ A are \textbf{ordinal}: you know the order, but ``AAA$-$AA'' is not
+a meaningful number. A yield of $4.1\%$ vs $3.0\%$ is \textbf{cardinal}: the gap $1.1$ pp is itself
+meaningful.
+\end{intuition}
+
+\begin{mistake}
+Treating ordinal data as cardinal --- e.g.\ averaging school grades or ratings as if gaps were
+equal. The gap between grades 1 and 2 need not equal that between 5 and 6.
+\end{mistake}
+
+\begin{selfcheck}
+Bundesliga table positions (1st, 2nd, 3rd\,\dots): qualitative or quantitative? Which scale?
+\hiddenanswer{Quantitative but only \textbf{ordinal}: the ranking is meaningful, yet the
+``distance'' between 1st and 2nd is not comparable to 2nd and 3rd in points. (The rank number
+carries order, not metric difference.)}
+\end{selfcheck}
+
+%==================================================================
+\section{Subpopulations \& random samples}
+
+\begin{intuition}
+Often you \emph{cannot} look at every unit in $\Omega$ (a \textbf{full sampling} / census is too
+costly or impossible). So you study a \textbf{part} of it --- a \textbf{partial sampling}. Like
+gauging a whole election from $3000$ voters: the trick is choosing those $3000$ so the slice
+\emph{looks like} the whole population.
+\end{intuition}
+
+There are two ways to obtain the values of a characteristic:
+\begin{itemize}[nosep]
+  \item \textbf{Full sampling} (census): every unit of $\Omega$ is observed --- often \emph{not
+  feasible} (cost, time, destructive tests).
+  \item \textbf{Partial sampling}: only a subset of $\Omega$ is observed.
+\end{itemize}
+
+\begin{formulabox}
+Every \textbf{proper subset} $\Omega^{*}\subset\Omega$ is a \textbf{subpopulation} (or
+\textbf{sample}) of the whole population.\\[3pt]
+A subpopulation is a \textbf{random sample} if \textbf{chance played a significant role} in
+selecting its elements. Two kinds:
+\begin{itemize}[nosep]
+  \item \textbf{Pure random sampling}: \emph{every} part of the population has the \textbf{same
+  chance} of being selected.
+  \item \textbf{Representative random sampling}: the sample is built to be \textbf{representative}
+  of $\Omega$. Since the target characteristic's structure is unknown before sampling, we match the
+  sample to the population on \textbf{other (auxiliary) characteristics} that we assume have a
+  \textbf{``statistical relationship''} to the target characteristic.
+\end{itemize}
+\end{formulabox}
+
+\begin{example}
+A research institute builds an \textbf{election forecast}. It asks $3000$ eligible voters the
+\textbf{Sunday question}: ``Which party would you choose if there were elections next Sunday?''\\[3pt]
+Party preference (the target) is unknown beforehand, so the institute makes the sample
+\textbf{representative} on auxiliary characteristics believed to relate to it: the \textbf{share of
+women} should match the electorate, the \textbf{age structure} should conform, the
+\textbf{geographical} distribution should be balanced (not too many from one Bundesland), and the
+\textbf{professional structure} (workers, employees, civil servants, self-employed) should be
+analogous. \emph{Students} must be included too --- otherwise Green voters could be
+under-represented.
+\end{example}
+
+\begin{mistake}
+Confusing the two random schemes. \textbf{Pure} random sampling gives \emph{equal} probability to
+every unit; \textbf{representative} sampling deliberately \emph{matches the sample's structure} to
+the population on auxiliary traits. In practice mainly \textbf{representative} samples are used,
+because pure equal-chance draws can still happen to mis-match the population on traits that drive
+the answer (e.g.\ too few students).
+\end{mistake}
+
+\begin{selfcheck}
+Why are \textbf{mainly representative} random samples taken in practice? (Deck control question~3.)
+\hiddenanswer{Because the structure of the characteristic we want to investigate (e.g.\ party
+preference) is \textbf{unknown before sampling}. A pure equal-chance sample could still, by luck,
+mis-represent the population on auxiliary traits (gender, age, region, occupation, student status)
+that have a \textbf{statistical relationship} to the target. By \textbf{matching} the sample to the
+population on those auxiliary characteristics, a representative sample yields a more
+\textbf{realistic, less biased} estimate for the whole population $\Omega$.}
+\end{selfcheck}
+
+%==================================================================
+\section{Distribution, frequencies, and the functions $h(x)$, $H(x)$}
+
+\begin{intuition}
+Collect raw data in any order, then (1) sort, (2) count each value. ``How often'' absolutely is
+$n_i$; as a share, $h_i$. The CDF $H(x)$ answers ``what share is $\le x$?'' --- the cumulative-\%
+column you build in Excel.
+\end{intuition}
+
+\begin{formulabox}
+Data set: $x_1,\dots,x_n$ with $x_i=X(\omega_i)$.\\[2pt]
+Absolute frequency: $n_i:=\mathrm{absF}(X=x_i)$.\qquad
+Relative frequency: $h_i:=\dfrac{n_i}{n}$, $\;0<h_i\le 1$.\\[2pt]
+$\displaystyle\sum_{i=1}^k n_i=n,\qquad \sum_{i=1}^k h_i=1.$\\[4pt]
+Frequency function $h(x)=\begin{cases}h_i & x=x_i\\ 0 & \text{otherwise}\end{cases}$\qquad
+Empirical CDF $H(x)=\displaystyle\sum_{x_i\le x}h(x_i).$
+\end{formulabox}
+
+\begin{example}
+$n=20$ sorted observations, $k=4$ distinct values:
+\begin{center}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$x_i$ & $n_i$ & $h_i=n_i/n$ & $H_i$\\
+\midrule
+1.6 & 2 & 0.1 & 0.1\\
+3.0 & 4 & 0.2 & 0.3\\
+4.1 & 8 & 0.4 & 0.7\\
+5.0 & 6 & 0.3 & 1.0\\
+\midrule
+$\Sigma$ & 20 & 1.0 & ---\\
+\bottomrule
+\end{tabular}
+\end{center}
+Reading: $H(4.1)=0.7$ means $70\%$ of observations are $\le 4.1$. And
+$H(4.1)-H(3.0)=0.7-0.3=0.4=\mathrm{relF}(3.0<X\le 4.1).$
+
+\begin{center}
+\includegraphics[width=0.49\linewidth]{figures/freq_function.pdf}\hfill
+\includegraphics[width=0.49\linewidth]{figures/cdf_step.pdf}
+\end{center}
+\end{example}
+
+\textbf{Three properties of the step CDF $H$:}
+\begin{enumerate}[nosep]
+  \item \textbf{Right-continuous}; jumps up at each $x_i$ by exactly $h_i$ (so $h(x)=H(x)-H(x^-)$).
+  \item \textbf{Monotonically increasing}: $a<b\Rightarrow H(a)\le H(b)$.
+  \item \textbf{Limits}: $H(x)\to 0$ as $x\to-\infty$, $H(x)\to 1$ as $x\to+\infty$.
+\end{enumerate}
+
+\begin{mistake}
+(i) Treating $H$ as continuous/strictly increasing --- it is a \textbf{step} function.
+(ii) Sign/endpoint slips: the share on $(a,b]$ is $H(b)-H(a)$ (\textbf{upper minus lower}),
+interval right-closed (Schira).
+\end{mistake}
+
+\begin{selfcheck}
+Compute $\mathrm{relF}(1.6<X\le 4.1)$ from the table.
+\hiddenanswer{$H(4.1)-H(1.6)=0.7-0.1=0.6$. (Values $3.0$ and $4.1$: $0.2+0.4=0.6$.)}
+\end{selfcheck}
+
+%==================================================================
+\section{Frequency density \& histograms}
+
+\begin{intuition}
+For continuous data we \textbf{group into classes} (bins) that may have \textbf{different widths}.
+If bar \emph{height} $=$ frequency, wide bins look unfairly tall. Fix: let \textbf{area}, not
+height, represent frequency. That is the histogram (vs.\ a bar chart).
+\end{intuition}
+
+\begin{formulabox}
+Class limits $\xi_0<\dots<\xi_m$; width $\Delta_i:=\xi_i-\xi_{i-1}$;
+class frequency $h_i:=\mathrm{relF}(\xi_{i-1}<X\le\xi_i)$.\\[3pt]
+\textbf{Frequency density} of class $i$:
+\[ \bar h \big|_{\text{class }i}=\frac{H_K(\xi_i)-H_K(\xi_{i-1})}{\xi_i-\xi_{i-1}}=\frac{h_i}{\Delta_i}. \]
+Histogram height $=h_i/\Delta_i$, so bar \textbf{area} $=\dfrac{h_i}{\Delta_i}\,\Delta_i=h_i$, and
+\textbf{total area $=1$}.
+\end{formulabox}
+
+\begin{example}
+Same 20 points, grouped into \emph{unequal} classes:
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Class $(\xi_{i-1},\xi_i]$ & width $\Delta_i$ & $h_i$ & density $h_i/\Delta_i$\\
+\midrule
+$(0,2]$   & 2.0 & 0.1 & 0.05\\
+$(2,4]$   & 2.0 & 0.2 & 0.10\\
+$(4,4.5]$ & 0.5 & 0.4 & 0.80\\
+$(4.5,6]$ & 1.5 & 0.3 & 0.20\\
+\bottomrule
+\end{tabular}
+\end{center}
+The third class packs $40\%$ of the data into a narrow $0.5$-wide bin $\Rightarrow$ tall density
+$0.80$. Total area $=0.1+0.2+0.4+0.3=1.0$.
+\begin{center}
+\includegraphics[width=0.6\linewidth]{figures/histogram.pdf}
+\end{center}
+\end{example}
+
+\begin{mistake}
+\textbf{The \#1 Chapter-1 error}: plotting class frequency $h_i$ as bar height when widths differ.
+With \textbf{unequal} widths use density $h_i/\Delta_i$. A histogram and a bar chart coincide
+\textbf{only when all class widths are equal}.
+\end{mistake}
+
+\begin{selfcheck}
+A class spans $(10,20]$ and holds $30\%$ of the data. What histogram bar \textbf{height} (density)?
+\hiddenanswer{$h_i/\Delta_i = 0.30/10 = 0.03$.}
+\end{selfcheck}
+
+%==================================================================
+\section*{Chapter 1 — mastery checklist}
+\addcontentsline{toc}{section}{Mastery checklist}
+\begin{enumerate}[nosep]
+  \item Define a population via \textbf{IC} (time/space/objectivity).
+  \item Distinguish $M(\omega)$ (words allowed) from $X(\omega)$ (always a number).
+  \item Classify: qualitative/quantitative, discrete/continuous, nominal/ordinal/cardinal.
+  \item Distinguish full vs.\ partial sampling and a subpopulation $\Omega^{*}\subset\Omega$; explain
+  \textbf{pure} vs.\ \textbf{representative} random sampling and why the latter dominates in practice.
+  \item Build absolute \& relative frequency tables and the cumulative $H$.
+  \item State the 3 properties of the step CDF; compute $\mathrm{relF}(a<X\le b)=H(b)-H(a)$.
+  \item Build a histogram with unequal classes via density $h_i/\Delta_i$ (area $=$ frequency).
+\end{enumerate}
+
+\end{document}

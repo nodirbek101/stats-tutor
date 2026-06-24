@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch.3 — Two-Dimensional Distributions Explorer</title>
+<link rel="stylesheet" href="../assets/shared.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/contrib/auto-render.min.js"></script>
+<style>
+  /* Page-local layout only. Header, cards, buttons, .howto/.selfcheck/.gloss
+     all come from shared.css (kept linked). We do NOT re-style <header> here
+     so the gold Part-I accent stripe from shared.css is preserved. */
+  .wrap{max-width:1040px;margin:18px auto;padding:0 18px;display:grid;grid-template-columns:1.3fr 1fr;gap:16px;}
+  .card.full{grid-column:1/3;}
+  canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:crosshair;display:block;}
+  .stat{margin-bottom:8px;}
+  .stat .val{font-size:22px;}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px;align-items:center;}
+  .controls label{font-size:13px;color:var(--ink);display:inline-flex;align-items:center;gap:5px;}
+  .bar{height:14px;border-radius:7px;background:linear-gradient(90deg,#961e1e,#dddddd,#14552d);position:relative;margin-top:6px;}
+  .bar .pin{position:absolute;top:-4px;width:3px;height:22px;background:#1d2733;}
+  .formula{background:#fff;border:1px dashed var(--accent);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px;line-height:1.7;color:var(--ink);}
+  .formula b{color:var(--fsblue);}
+  /* editable contingency table */
+  table.ct{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px;}
+  table.ct th,table.ct td{border:1px solid var(--line);padding:4px 6px;text-align:center;}
+  table.ct th{background:var(--grey);color:var(--fsblue);font-weight:700;}
+  table.ct td.hdr{background:var(--grey);color:var(--fsblue);font-weight:700;}
+  table.ct td.marg{background:#fbf7ec;font-weight:700;}
+  table.ct td.tot{background:#eef1f5;font-weight:700;}
+  table.ct input{width:52px;border:1px solid var(--line);border-radius:5px;padding:3px 4px;text-align:center;font-size:13px;font-family:inherit;}
+  table.ct input:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  .minitbl{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0;}
+  .minitbl th,.minitbl td{border:1px solid var(--line);padding:3px 6px;text-align:center;}
+  .minitbl th{background:var(--grey);color:var(--fsblue);}
+  .verdict{display:inline-block;padding:3px 10px;border-radius:7px;font-weight:700;font-size:13px;}
+  .verdict.dep{background:#f7e3e3;color:var(--red);}
+  .verdict.ind{background:#e3f0e7;color:var(--green);}
+  .sub{font-size:12px;color:var(--muted);}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:760px){
+    .wrap{grid-template-columns:1fr;}
+    .card.full{grid-column:auto;}
+    .twocol{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body data-chapter="3" data-part="I">
+<script src="../assets/site.js"></script>
+<header>
+  <h1>Chapter 3 · Two-Dimensional Distributions</h1>
+  <p>Scatter &amp; correlation · editable contingency table · marginals, conditionals, independence · Spearman rank correlation. Every number matches the course deck (Schira ch.3).</p>
+</header>
+
+<div class="wrap">
+
+  <!-- ================= TOP GUIDANCE ================= -->
+  <div class="card full">
+    <div class="howto">
+      <h4>What this app covers (whole chapter)</h4>
+      <p><b>Panel 1 — Scatter:</b> build points, watch covariance
+        <span class="gloss" tabindex="0" data-tip="Covariance \(c_{XY}\) = average of \((x_i-\bar{x})(y_i-\bar{y})\). Measures only the LINEAR co-movement. Has units \((x\cdot y)\) and no fixed range.">\(c_{XY}\)</span>
+        and correlation
+        <span class="gloss" tabindex="0" data-tip="\(\rho\) / r is the standardized covariance, \(r=c_{XY}/(s_X\cdot s_Y)\), always between \(-1\) and \(+1\).">\(\rho\)</span>.
+        <b>Panel 2 — Table:</b> edit a contingency table and read off marginals, conditionals and the independence test.
+        <b>Panel 3 — Ranks:</b> compare Pearson with
+        <span class="gloss" tabindex="0" data-tip="Spearman = Pearson correlation computed on the RANKS of the data. Captures any monotone relationship and resists outliers.">Spearman</span>.</p>
+      <p><b>Convention:</b> all variances, covariances and r use the <b>\(1/n\) (population)</b> formulas, matching the study guide; r is identical with \(1/(n-1)\).</p>
+    </div>
+  </div>
+
+  <!-- ================= PANEL 1a : SCATTER ================= -->
+  <div class="card">
+    <h2>1 · Scatter plot</h2>
+    <div class="controls">
+      <button onclick="preset('pos')">Strong +</button>
+      <button onclick="preset('neg')">Strong −</button>
+      <button onclick="preset('none')">≈ 0</button>
+      <button onclick="preset('curve')">U-shape (\(r=0\))</button>
+      <button onclick="clearAll()">Clear</button>
+    </div>
+    <div class="controls">
+      <label><input type="checkbox" id="reg" checked onchange="draw()"> show mean lines (\(\bar{x}\), \(\bar{y}\))</label>
+    </div>
+    <canvas id="sc" width="460" height="460"></canvas>
+    <p class="note"><b>Tap empty space</b> to add a point · <b>drag</b> a point to move it · <b>right-click</b> (or the <b>Delete last point</b> button) to remove the most recently added point. Axes are <b>equal-scale</b> (a square plot), so distances look the same on x and y. Green points are <b>concordant</b> (both above or both below their means \(\to\) positive product \((x_i-\bar{x})(y_i-\bar{y})\)); red are <b>discordant</b>. Covariance is the average of those signed products.</p>
+    <div class="controls">
+      <button onclick="delLast()">Delete last point</button>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> A relationship can be obvious to the eye yet have \(r\approx 0\). Click <b>U-shape</b>. Why is r exactly 0 here even though y clearly depends on x?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">The points are a parabola symmetric about \(x=5\), so for every point above \(\bar{x}\) there is a mirror point below it with the <em>same</em> y. The positive and negative products \((x_i-\bar{x})(y_i-\bar{y})\) cancel exactly, giving covariance 0 and therefore \(r=0\). r only sees the <b>linear</b> part of a relationship — the curvature is invisible to it. This is the chapter's key warning: <b>\(c_{XY}=0\) does NOT mean independence</b> (deck p.98).</div>
+    </div>
+  </div>
+
+  <!-- ================= PANEL 1b : MEASURES ================= -->
+  <div class="card">
+    <h2>1 · Measures (live)</h2>
+    <div class="formula">
+      <b>\(c_{XY}\)</b> \(=\tfrac{1}{n}\sum (x_i-\bar{x})(y_i-\bar{y})\) &nbsp;→ now <span id="fcov">—</span><br>
+      <b>r</b> \(=c_{XY}/(s_X\cdot s_Y)\) &nbsp;→ <span id="fcov2">—</span> / (<span id="fsx">—</span> · <span id="fsy">—</span>) = <span id="fr">—</span><br>
+      <b>\(s^2_{X\pm Y}\)</b> \(=s^2_X+s^2_Y\pm 2c_{XY}\) &nbsp;→ sum <span id="fvsum">—</span> · difference <span id="fvdif">—</span>
+    </div>
+    <div class="stat"><div class="lab">Correlation r&nbsp;
+        <span class="gloss" tabindex="0" data-tip="\(\rho\) / r is the standardized covariance, always in \([-1,1]\). \(\pm 1\) = perfect line; 0 = no LINEAR link.">(\(\rho\))</span></div>
+      <div class="val" id="rval">—</div>
+      <div class="bar"><div class="pin" id="rpin" style="left:50%"></div></div>
+      <div class="note" style="margin-top:6px">\(-1\) &nbsp;&nbsp;&nbsp; \(0\) &nbsp;&nbsp;&nbsp; \(+1\)</div></div>
+    <div class="stat"><div class="lab">Covariance \(c_{XY}\)&nbsp;
+        <span class="gloss" tabindex="0" data-tip="Has units (x-units \(\times\) y-units) and NO fixed range — that's why we divide by \(s_X\cdot s_Y\) to standardize it into \(r\in[-1,1]\).">(units, unbounded)</span></div>
+      <div class="val" id="cov">—</div></div>
+    <div class="stat"><div class="lab">\(\bar{x}\) , \(\bar{y}\)</div><div class="val" id="means">—</div></div>
+    <div class="stat"><div class="lab">\(s_X\) ,
+        <span class="gloss" tabindex="0" data-tip="\(\hat{\sigma}\) / \(s_X\) is the (population) standard deviation of \(X=\sqrt{\tfrac{1}{n}\sum(x_i-\bar{x})^2}\).">\(s_Y\)</span></div>
+      <div class="val" id="sds">—</div></div>
+    <div class="stat"><div class="lab">n points</div><div class="val" id="np">—</div></div>
+    <p class="note"><b>Why standardize?</b> Covariance has units and no fixed range, so a value like \(-7.4\) in one study vs \(+0.02\) in another (example numbers, not the readouts above) tells you direction but not strength. Dividing by \(s_X\cdot s_Y\) cancels the units and forces r into \([-1,1]\), where \(-1/0/+1\) are easy to read.</p>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Predict: with a strong-positive cloud showing, you drag the <em>top-right</em> green point straight <b>down</b> past both mean lines into the bottom-right. Does r go <b>up</b> or <b>down</b>? Why?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer"><b>Down</b> (toward / past 0). In the bottom-right that point is now <em>discordant</em> (x above \(\bar{x}\) but y below \(\bar{y}\)), so its product \((x_i-\bar{x})(y_i-\bar{y})\) flips from positive to negative. It now subtracts from the covariance instead of adding, pulling r down. Try it and watch the point turn red.</div>
+    </div>
+  </div>
+
+  <!-- ================= PANEL 2 : CONTINGENCY TABLE ================= -->
+  <div class="card full">
+    <h2>2 · Contingency table — marginals, conditionals &amp; independence</h2>
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>The table holds joint counts
+        <span class="gloss" tabindex="0" data-tip="\(n_{ij}=\text{absF}(X=x_i\cap Y=y_j)\): the count of observations with that (X,Y) combination.">\(n_{ij}\)</span>.
+        Edit any cell — the marginals (row/column sums), the relative table \(h_{ij}\), the conditional distributions and the independence test all recompute live.
+        The values shown are the deck's running \(2\times 3\) example (deck p.84). Click <b>Load deck example</b> to reset, or <b>Make independent</b> to see a table where X and Y truly are independent.</p>
+    </div>
+    <div class="controls">
+      <button onclick="loadDeck()">Load deck example</button>
+      <button onclick="makeIndependent()">Make independent</button>
+      <button onclick="addRow()">+ row</button>
+      <button onclick="addCol()">+ col</button>
+      <button onclick="delRow()">− row</button>
+      <button onclick="delCol()">− col</button>
+    </div>
+
+    <div class="twocol">
+      <div>
+        <div class="sub">Absolute frequencies \(n_{ij}\) (edit the white cells; headers are the values \(x_i\), \(y_j\))</div>
+        <div id="cttbl"></div>
+        <div class="formula" style="margin-top:10px">
+          <b>\(\bar{x}\)</b> \(=\sum_i h_{i\bullet}x_i\) = <span id="ctxbar">—</span> ·
+          <b>\(\bar{y}\)</b> \(=\sum_j h_{\bullet j}y_j\) = <span id="ctybar">—</span><br>
+          <b>\(s_X^2\)</b> = <span id="ctsx2">—</span> ·
+          <b>\(s_Y^2\)</b> = <span id="ctsy2">—</span><br>
+          <b>\(c_{XY}\)</b> \(=\sum_{ij} h_{ij}x_i y_j-\bar{x}\cdot\bar{y}\) = <span id="ctxy">—</span> − <span id="ctprod">—</span> = <span id="ctcov">—</span><br>
+          <b>r</b> \(=c_{XY}/(s_X s_Y)\) = <span id="ctr">—</span>
+        </div>
+      </div>
+      <div>
+        <div class="sub">Relative frequencies \(h_{ij}=n_{ij}/n\), with marginals \(h_{i\bullet}\) (rows) and \(h_{\bullet j}\) (cols)</div>
+        <div id="reltbl"></div>
+        <div class="sub" style="margin-top:10px">Independence test:
+          <span class="gloss" tabindex="0" data-tip="X and Y are statistically independent iff \(h_{ij}=h_{i\bullet}\cdot h_{\bullet j}\) for EVERY cell. Equivalently, every conditional distribution equals the marginal.">\(h_{ij}=h_{i\bullet}\cdot h_{\bullet j}\)</span> for all i, j?</div>
+        <div id="indverdict" style="margin:6px 0"></div>
+        <div class="sub" id="indworst"></div>
+      </div>
+    </div>
+
+    <div class="twocol" style="margin-top:14px">
+      <div>
+        <div class="sub">Conditional distributions of X given \(Y=y_j\) &nbsp;(normalise each <b>column</b>: \(h_{i|Y=y_j}=h_{ij}/h_{\bullet j}\))</div>
+        <div id="condX"></div>
+      </div>
+      <div>
+        <div class="sub">Conditional distributions of Y given \(X=x_i\) &nbsp;(normalise each <b>row</b>: \(h_{j|X=x_i}=h_{ij}/h_{i\bullet}\))</div>
+        <div id="condY"></div>
+      </div>
+    </div>
+
+    <div class="selfcheck">
+      <p><b>Self-check.</b> In the deck example, the conditional distribution of X given \(Y=1\) is (0.60, 0.40) but the marginal of X is (0.40, 0.60). What does this tell you, and what would the joint cell \(n_{11}\) have to be for independence?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Because a conditional differs from the marginal, X and Y are <b>dependent</b>. Under independence we'd need \(h_{11}=h_{1\bullet}\cdot h_{\bullet 1}=0.40\cdot 0.20=\) <b>0.08</b>, i.e. \(n_{11}=0.08\cdot 200=\) <b>16</b>. The actual value is 24 (\(h=0.12\)), so the independence condition \(h_{ij}=h_{i\bullet}\cdot h_{\bullet j}\) fails. Hit <b>Make independent</b> to see every conditional collapse onto the marginal and the verdict turn green.</div>
+    </div>
+  </div>
+
+  <!-- ================= PANEL 3 : SPEARMAN ================= -->
+  <div class="card full">
+    <h2>3 · Pearson vs Spearman (rank correlation)</h2>
+    <div class="howto">
+      <h4>What to try</h4>
+      <p>Spearman's
+        <span class="gloss" tabindex="0" data-tip="Spearman \(r^{Sp}\) = Pearson correlation of the RANKS. Use for ordinal data or to capture monotone (not necessarily linear) association; it resists outliers.">\(r^{Sp}\)</span>
+        replaces each value by its <b>rank</b> (ties \(\to\) average rank) and then takes the ordinary correlation of the ranks. Edit the table below (the deck's Abitur example, \(n=10\)) and compare the linear Pearson r with Spearman. A <b>monotone-but-curved</b> link makes Spearman much higher than Pearson — that's exactly the point of using ranks.</p>
+    </div>
+    <div class="controls">
+      <button onclick="loadAbitur()">Load Abitur example</button>
+      <button onclick="spAddRow()">+ pupil</button>
+      <button onclick="spDelRow()">− pupil</button>
+    </div>
+    <div class="twocol">
+      <div>
+        <div class="sub">Edit scores (rank 1 = highest score; ties share the average rank)</div>
+        <div id="sptbl"></div>
+      </div>
+      <div>
+        <div class="formula">
+          <b>Pearson</b> \(r_{GH}\) (on raw scores) = <span id="sppear">—</span><br>
+          <b>Spearman</b> \(r^{Sp}_{GH}\) = r of the ranks \(=c_{rg}/(s_{rgG}\cdot s_{rgH})\)<br>
+          = <span id="spcov">—</span> / (<span id="spsg">—</span> · <span id="spsh">—</span>) = <b id="spsp">—</b>
+        </div>
+        <div class="stat"><div class="lab">Pearson r (linear)</div><div class="val" id="sppear2">—</div></div>
+        <div class="stat"><div class="lab">Spearman \(r^{Sp}\) (monotone)</div><div class="val" id="spsp2">—</div></div>
+        <p class="note">In the deck example Spearman \(\approx\) <b>0.858</b> while Pearson \(\approx\) <b>0.549</b>: the German/History link is strongly monotone but not perfectly linear, so ranks capture more of it. Prefer Spearman for <b>ordinal</b> data, <b>monotone-but-curved</b> relations, or when <b>outliers</b> distort Pearson.</p>
+      </div>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Take any strictly increasing but curved relation, e.g. scores that go 1, 2, 4, 8, 16. What is Spearman's \(r^{Sp}\) between \(x=1..5\) and that y, and why does Pearson give less?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Spearman = <b>+1</b>: as x increases, y always increases, so the ranks are identical \((1,2,3,4,5)\leftrightarrow(1,2,3,4,5)\) and the rank-correlation is perfect. Pearson is below 1 because the relationship, while monotone, is <em>curved</em> (it bends upward), and Pearson only measures the straight-line fit. This is why Spearman is preferred for monotone-but-nonlinear data.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Shared helpers
+   ============================================================ */
+function meanArr(a){return a.reduce((s,v)=>s+v,0)/a.length;}
+function fmt(v,d){return (v===null||v===undefined||isNaN(v))?"—":(+v).toFixed(d===undefined?3:d);}
+
+/* DPR-crisp canvas setup: capture DESIGN width/height, scale backing store,
+   ctx.scale(dpr,dpr) once, draw everything in DESIGN (CSS-pixel) coords. */
+function setupCanvas(canvas){
+  const dpr = window.devicePixelRatio || 1;
+  const dw = canvas.width, dh = canvas.height;      // design size from attributes
+  const ctx = canvas.getContext('2d');
+  function apply(){
+    const cssW = canvas.clientWidth || dw;          // actual displayed CSS width
+    const scale = cssW / dw;                         // CSS px per design px
+    const cssH = dh * scale;
+    canvas.style.height = cssH + 'px';
+    canvas.width  = Math.round(dw * scale * dpr);    // backing store
+    canvas.height = Math.round(dh * scale * dpr);
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.scale(scale*dpr, scale*dpr);                 // so 1 unit = 1 DESIGN px
+  }
+  return {ctx, dw, dh, apply};
+}
+
+/* ============================================================
+   PANEL 1 — Scatter / covariance / correlation
+   ============================================================ */
+const c = document.getElementById('sc');
+const cv = setupCanvas(c);
+const x = cv.ctx;
+const W = cv.dw, H = cv.dh, pad = 38;        // DESIGN space (square 460x460)
+const SPAN = Math.min(W - 2*pad, H - 2*pad); // equal scale on both axes
+let pts = [];
+let drag = null;
+
+// equal-scale data->pixel maps (square plotting area)
+function PX(v){return pad + v/10*SPAN;}
+function PY(v){return pad + SPAN - v/10*SPAN;}
+function invX(px){return (px - pad)/SPAN*10;}
+function invY(py){return (pad + SPAN - py)/SPAN*10;}
+
+function stats(){
+  if(pts.length<1) return null;
+  const xs=pts.map(p=>p.x), ys=pts.map(p=>p.y);
+  const mx=meanArr(xs), my=meanArr(ys);
+  let cov=0,vx=0,vy=0;
+  pts.forEach(p=>{cov+=(p.x-mx)*(p.y-my);vx+=(p.x-mx)**2;vy+=(p.y-my)**2;});
+  cov/=pts.length; vx/=pts.length; vy/=pts.length;
+  const sx=Math.sqrt(vx), sy=Math.sqrt(vy);
+  const r=(sx>0&&sy>0)?cov/(sx*sy):0;
+  return {mx,my,cov,sx,sy,r};
+}
+
+function draw(){
+  cv.apply();                                   // re-apply DPR/resize transform
+  x.clearRect(0,0,W,H);
+  // grid (DESIGN coords)
+  x.lineWidth=1; x.strokeStyle="#eef1f5";
+  for(let v=0;v<=10;v++){
+    x.beginPath();x.moveTo(PX(v),PY(0));x.lineTo(PX(v),PY(10));x.stroke();
+    x.beginPath();x.moveTo(PX(0),PY(v));x.lineTo(PX(10),PY(v));x.stroke();
+  }
+  // axes
+  x.strokeStyle="#aab2bd";x.beginPath();
+  x.moveTo(PX(0),PY(0));x.lineTo(PX(10),PY(0));
+  x.moveTo(PX(0),PY(0));x.lineTo(PX(0),PY(10));x.stroke();
+  // tick labels 0,5,10
+  x.fillStyle="#5a6573";x.font="11px -apple-system,Arial,sans-serif";
+  x.textAlign="center";x.textBaseline="top";
+  [0,5,10].forEach(v=>x.fillText(v,PX(v),PY(0)+5));
+  x.textAlign="right";x.textBaseline="middle";
+  [0,5,10].forEach(v=>{if(v>0)x.fillText(v,PX(0)-5,PY(v));});
+
+  const s=stats();
+  if(s && document.getElementById('reg').checked){
+    x.strokeStyle="#b48c28";x.lineWidth=1;x.setLineDash([5,4]);
+    x.beginPath();x.moveTo(PX(s.mx),PY(0));x.lineTo(PX(s.mx),PY(10));x.stroke();
+    x.beginPath();x.moveTo(PX(0),PY(s.my));x.lineTo(PX(10),PY(s.my));x.stroke();
+    x.setLineDash([]);
+    // label the mean lines + quadrant signs
+    x.fillStyle="#8a6a1e";x.font="11px -apple-system,Arial,sans-serif";
+    x.textAlign="left";x.textBaseline="top";
+    x.fillText("x̄", PX(s.mx)+3, PY(10)+1);
+    x.fillText("ȳ", PX(0)+3, PY(s.my)-13);
+    // quadrant + / - signs, anchored to the LIVE mean lines so each sign sits
+    // in the middle of its quadrant and always agrees with the dot colours.
+    x.fillStyle="#b0b7c0";x.font="13px -apple-system,Arial,sans-serif";
+    x.textAlign="center";x.textBaseline="middle";
+    const loX=s.mx/2, hiX=(s.mx+10)/2;          // mid of left / right of x̄
+    const loY=s.my/2, hiY=(s.my+10)/2;          // mid of below / above ȳ
+    x.fillText("+", PX(hiX), PY(hiY));   // top-right concordant (x>x̄, y>ȳ)
+    x.fillText("+", PX(loX), PY(loY));   // bottom-left concordant (x<x̄, y<ȳ)
+    x.fillText("−", PX(loX), PY(hiY));   // top-left discordant
+    x.fillText("−", PX(hiX), PY(loY));   // bottom-right discordant
+  }
+  // points
+  pts.forEach(p=>{
+    let col="#003366";
+    if(s){const sign=(p.x-s.mx)*(p.y-s.my);col=sign>0?"#14552d":(sign<0?"#961e1e":"#888");}
+    x.fillStyle=col;x.beginPath();x.arc(PX(p.x),PY(p.y),6,0,Math.PI*2);x.fill();
+  });
+  // readouts
+  document.getElementById('np').textContent=pts.length;
+  if(s){
+    document.getElementById('rval').textContent=fmt(s.r);
+    document.getElementById('rpin').style.left=((Math.max(-1,Math.min(1,s.r))+1)/2*100)+"%";
+    document.getElementById('cov').textContent=fmt(s.cov);
+    document.getElementById('means').textContent=fmt(s.mx,2)+" , "+fmt(s.my,2);
+    document.getElementById('sds').textContent=fmt(s.sx,2)+" , "+fmt(s.sy,2);
+    document.getElementById('fcov').textContent=fmt(s.cov);
+    document.getElementById('fcov2').textContent=fmt(s.cov);
+    document.getElementById('fsx').textContent=fmt(s.sx,2);
+    document.getElementById('fsy').textContent=fmt(s.sy,2);
+    document.getElementById('fr').textContent=fmt(s.r);
+    const vX=s.sx*s.sx, vY=s.sy*s.sy;           // s²_X , s²_Y
+    document.getElementById('fvsum').textContent=fmt(vX+vY+2*s.cov,2);
+    document.getElementById('fvdif').textContent=fmt(vX+vY-2*s.cov,2);
+  } else {
+    ["rval","cov","means","sds"].forEach(id=>document.getElementById(id).textContent="—");
+    ["fcov","fcov2","fsx","fsy","fr","fvsum","fvdif"].forEach(id=>document.getElementById(id).textContent="—");
+  }
+}
+
+function pointFromEvent(e){
+  const r=c.getBoundingClientRect();
+  // map client px -> DESIGN px (CSS box is dw*scale wide -> divide back to design)
+  const px=(e.clientX-r.left)/r.width*W;
+  const py=(e.clientY-r.top)/r.height*H;
+  return {px,py};
+}
+function nearestIdx(px,py){
+  let best=-1,bd=12;
+  pts.forEach((p,i)=>{const d=Math.hypot(px-PX(p.x),py-PY(p.y));if(d<bd){bd=d;best=i;}});
+  return best;
+}
+c.addEventListener('mousedown',e=>{
+  if(e.button!==0)return;                       // guard: only left-button drags
+  const {px,py}=pointFromEvent(e);
+  const best=nearestIdx(px,py);
+  if(best>=0){drag=best;return;}
+  const vx=invX(px),vy=invY(py);
+  if(vx>=0&&vx<=10&&vy>=0&&vy<=10){pts.push({x:vx,y:vy});draw();}
+});
+c.addEventListener('mousemove',e=>{
+  if(drag===null||drag>=pts.length){drag=null;return;}   // guard stale index
+  const {px,py}=pointFromEvent(e);
+  pts[drag]={x:Math.max(0,Math.min(10,invX(px))),y:Math.max(0,Math.min(10,invY(py)))};
+  draw();
+});
+window.addEventListener('mouseup',()=>{drag=null;});
+c.addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  const {px,py}=pointFromEvent(e);
+  const best=nearestIdx(px,py);
+  if(best>=0){pts.splice(best,1);draw();}
+  drag=null;                                    // reset stale drag after delete
+});
+// touch support (tap to add, drag to move, two-finger handled by browser)
+c.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1)return;
+  e.preventDefault();
+  const t=e.touches[0];const {px,py}=pointFromEvent(t);
+  const best=nearestIdx(px,py);
+  if(best>=0){drag=best;return;}
+  const vx=invX(px),vy=invY(py);
+  if(vx>=0&&vx<=10&&vy>=0&&vy<=10){pts.push({x:vx,y:vy});draw();}
+},{passive:false});
+c.addEventListener('touchmove',e=>{
+  if(drag===null||drag>=pts.length||e.touches.length!==1)return;
+  e.preventDefault();
+  const t=e.touches[0];const {px,py}=pointFromEvent(t);
+  pts[drag]={x:Math.max(0,Math.min(10,invX(px))),y:Math.max(0,Math.min(10,invY(py)))};
+  draw();
+},{passive:false});
+c.addEventListener('touchend',()=>{drag=null;});
+
+/* Deterministic, reproducible presets (verified in python3).
+   U-shape uses x symmetric about 5 so the linear term cancels -> r = 0 EVERY time. */
+const PRESETS = {
+  pos:[[1,1.4],[2,1.6],[3,3.3],[4,3.7],[5,5.0],[6,6.3],[7,6.7],[8,8.4],[9,8.6],[2.5,2.0],[4.5,4.7],[6.5,6.0],[7.5,7.8],[5.5,5.5]],
+  neg:[[1,8.6],[2,8.4],[3,6.7],[4,6.3],[5,5.0],[6,3.7],[7,3.3],[8,1.6],[9,1.4],[2.5,8.0],[4.5,5.3],[6.5,4.0],[7.5,2.2],[5.5,4.5]],
+  none:[[1,5],[2,2],[2,8],[3,4],[4,7],[4,1],[5,5],[6,3],[6,9],[7,2],[8,6],[8,4],[9,7],[9,3]],
+  curve:(function(){const a=[];for(let i=0;i<17;i++){const xv=1+0.5*i,t=xv-5;a.push([xv,1.0+0.22*t*t]);}return a;})()
+};
+function preset(kind){
+  pts = PRESETS[kind].map(p=>({x:p[0],y:p[1]}));
+  draw();
+}
+function clearAll(){pts=[];drag=null;draw();}
+function delLast(){if(pts.length){pts.pop();draw();}}
+
+/* ============================================================
+   PANEL 2 — Contingency table
+   ct = {xvals:[...], yvals:[...], n:[[...]] }
+   ============================================================ */
+let ct;
+function deckTable(){
+  return {xvals:[30,60], yvals:[1,2,4], n:[[24,24,32],[16,36,68]]};
+}
+function loadDeck(){ct=deckTable();renderCT();}
+function makeIndependent(){
+  // keep the deck marginals, replace counts by the independence-implied joint
+  // (rounded so it still sums correctly, then proportionally). Use exact products.
+  const t=deckTable();
+  const N=t.n.flat().reduce((a,b)=>a+b,0);
+  const rs=t.n.map(r=>r.reduce((a,b)=>a+b,0));
+  const cs=t.yvals.map((_,j)=>t.n.reduce((a,r)=>a+r[j],0));
+  const nn=t.n.map((r,i)=>r.map((_,j)=>Math.round(rs[i]*cs[j]/N)));
+  ct={xvals:t.xvals.slice(),yvals:t.yvals.slice(),n:nn};
+  renderCT();
+}
+function addRow(){
+  const cols=ct.yvals.length;
+  ct.xvals.push((ct.xvals[ct.xvals.length-1]||0)+10);
+  ct.n.push(new Array(cols).fill(0));
+  renderCT();
+}
+function addCol(){
+  ct.yvals.push((ct.yvals[ct.yvals.length-1]||0)+1);
+  ct.n.forEach(r=>r.push(0));
+  renderCT();
+}
+function delRow(){if(ct.xvals.length>1){ct.xvals.pop();ct.n.pop();renderCT();}}
+function delCol(){if(ct.yvals.length>1){ct.yvals.pop();ct.n.forEach(r=>r.pop());renderCT();}}
+
+function ctCompute(){
+  const k=ct.xvals.length,l=ct.yvals.length;
+  const n=ct.n;
+  const rs=n.map(r=>r.reduce((a,b)=>a+b,0));
+  const cs=ct.yvals.map((_,j)=>n.reduce((a,r)=>a+(r[j]||0),0));
+  const N=rs.reduce((a,b)=>a+b,0);
+  const hi=rs.map(v=>N?v/N:0), hj=cs.map(v=>N?v/N:0);
+  let xbar=0,ybar=0;
+  ct.xvals.forEach((xv,i)=>xbar+=hi[i]*xv);
+  ct.yvals.forEach((yv,j)=>ybar+=hj[j]*yv);
+  let sx2=0,sy2=0;
+  ct.xvals.forEach((xv,i)=>sx2+=hi[i]*(xv-xbar)**2);
+  ct.yvals.forEach((yv,j)=>sy2+=hj[j]*(yv-ybar)**2);
+  let exy=0;
+  for(let i=0;i<k;i++)for(let j=0;j<l;j++) exy+=(N?n[i][j]/N:0)*ct.xvals[i]*ct.yvals[j];
+  const cov=exy-xbar*ybar;
+  const r=(sx2>0&&sy2>0)?cov/(Math.sqrt(sx2)*Math.sqrt(sy2)):0;
+  return {k,l,rs,cs,N,hi,hj,xbar,ybar,sx2,sy2,exy,cov,r};
+}
+
+function renderCT(){
+  const s=ctCompute();const{k,l,rs,cs,N,hi,hj}=s;
+  // editable absolute table
+  let h='<table class="ct"><tr><th>x\\y</th>';
+  ct.yvals.forEach((yv,j)=>h+=`<td class="hdr"><input value="${yv}" data-yh="${j}" inputmode="numeric"></td>`);
+  h+='<td class="marg">n<sub>i•</sub></td></tr>';
+  for(let i=0;i<k;i++){
+    h+=`<tr><td class="hdr"><input value="${ct.xvals[i]}" data-xh="${i}" inputmode="numeric"></td>`;
+    for(let j=0;j<l;j++) h+=`<td><input value="${ct.n[i][j]}" data-c="${i},${j}" inputmode="numeric"></td>`;
+    h+=`<td class="marg">${rs[i]}</td></tr>`;
+  }
+  h+='<tr><td class="hdr">n<sub>•j</sub></td>';
+  cs.forEach(v=>h+=`<td class="marg">${v}</td>`);
+  h+=`<td class="tot">${N}</td></tr></table>`;
+  document.getElementById('cttbl').innerHTML=h;
+
+  // wire inputs
+  document.querySelectorAll('#cttbl input[data-c]').forEach(inp=>{
+    inp.addEventListener('change',e=>{
+      const [i,j]=e.target.dataset.c.split(',').map(Number);
+      let v=Math.max(0,Math.round(+e.target.value||0));ct.n[i][j]=v;renderCT();});
+  });
+  document.querySelectorAll('#cttbl input[data-xh]').forEach(inp=>{
+    inp.addEventListener('change',e=>{ct.xvals[+e.target.dataset.xh]=+e.target.value||0;renderCT();});
+  });
+  document.querySelectorAll('#cttbl input[data-yh]').forEach(inp=>{
+    inp.addEventListener('change',e=>{ct.yvals[+e.target.dataset.yh]=+e.target.value||0;renderCT();});
+  });
+
+  // relative table with marginals
+  let hr='<table class="minitbl"><tr><th>h<sub>ij</sub></th>';
+  ct.yvals.forEach(yv=>hr+=`<th>${yv}</th>`);hr+='<th>h<sub>i•</sub></th></tr>';
+  for(let i=0;i<k;i++){
+    hr+=`<tr><th>${ct.xvals[i]}</th>`;
+    for(let j=0;j<l;j++)hr+=`<td>${N?fmt(ct.n[i][j]/N,3):"—"}</td>`;
+    hr+=`<td style="background:#fbf7ec;font-weight:700">${fmt(hi[i],3)}</td></tr>`;
+  }
+  hr+='<tr><th>h<sub>•j</sub></th>';
+  hj.forEach(v=>hr+=`<td style="background:#fbf7ec;font-weight:700">${fmt(v,3)}</td>`);
+  hr+='<td style="background:#eef1f5;font-weight:700">1</td></tr></table>';
+  document.getElementById('reltbl').innerHTML=hr;
+
+  // independence test: worst |h_ij - h_i.*h_.j|
+  let worst=0,wi=0,wj=0;
+  for(let i=0;i<k;i++)for(let j=0;j<l;j++){
+    const hij=N?ct.n[i][j]/N:0, exp=hi[i]*hj[j], d=Math.abs(hij-exp);
+    if(d>worst){worst=d;wi=i;wj=j;}
+  }
+  const indep = worst<1e-9 || worst<0.0005;   // tolerant of rounding from "Make independent"
+  const vEl=document.getElementById('indverdict');
+  vEl.innerHTML = indep
+    ? `<span class="verdict ind">Independent ✓</span>`
+    : `<span class="verdict dep">Dependent ✗</span>`;
+  document.getElementById('indworst').innerHTML = indep
+    ? `Every h<sub>ij</sub> equals h<sub>i•</sub>·h<sub>•j</sub> (within rounding), so X and Y are statistically independent.`
+    : `Largest gap at cell (x=${ct.xvals[wi]}, y=${ct.yvals[wj]}): h<sub>ij</sub>=${fmt(N?ct.n[wi][wj]/N:0,3)} vs h<sub>i•</sub>·h<sub>•j</sub>=${fmt(hi[wi]*hj[wj],3)} → not equal, so X and Y are <b>dependent</b>.`;
+
+  // conditional distributions of X given Y=y_j (columns normalised)
+  let cx='<table class="minitbl"><tr><th>X</th>';
+  ct.yvals.forEach(yv=>cx+=`<th>h<sub>i|Y=${yv}</sub></th>`);cx+='<th>h<sub>i•</sub></th></tr>';
+  for(let i=0;i<k;i++){
+    cx+=`<tr><th>${ct.xvals[i]}</th>`;
+    for(let j=0;j<l;j++){const col=cs[j];cx+=`<td>${col?fmt(ct.n[i][j]/col,3):"—"}</td>`;}
+    cx+=`<td style="background:#fbf7ec">${fmt(hi[i],3)}</td></tr>`;
+  }
+  cx+='</table>';
+  document.getElementById('condX').innerHTML=cx;
+
+  // conditional distributions of Y given X=x_i (rows normalised)
+  let cy='<table class="minitbl"><tr><th>Y→</th>';
+  ct.yvals.forEach(yv=>cy+=`<th>${yv}</th>`);cy+='<th>Σ</th></tr>';
+  for(let i=0;i<k;i++){
+    cy+=`<tr><th>h<sub>j|X=${ct.xvals[i]}</sub></th>`;
+    for(let j=0;j<l;j++){const row=rs[i];cy+=`<td>${row?fmt(ct.n[i][j]/row,3):"—"}</td>`;}
+    cy+='<td>1</td></tr>';
+  }
+  cy+='<tr><th>h<sub>•j</sub></th>';
+  hj.forEach(v=>cy+=`<td style="background:#fbf7ec">${fmt(v,3)}</td>`);
+  cy+='<td>1</td></tr></table>';
+  document.getElementById('condY').innerHTML=cy;
+
+  // stat formulas
+  document.getElementById('ctxbar').textContent=fmt(s.xbar,2);
+  document.getElementById('ctybar').textContent=fmt(s.ybar,2);
+  document.getElementById('ctsx2').textContent=fmt(s.sx2,2);
+  document.getElementById('ctsy2').textContent=fmt(s.sy2,2);
+  document.getElementById('ctxy').textContent=fmt(s.exy,2);
+  document.getElementById('ctprod').textContent=fmt(s.xbar*s.ybar,2);
+  document.getElementById('ctcov').textContent=fmt(s.cov,3);
+  document.getElementById('ctr').textContent=fmt(s.r,4);
+}
+
+/* ============================================================
+   PANEL 3 — Spearman
+   ============================================================ */
+let sp;   // {G:[...], H:[...]}
+function abiturData(){
+  return {G:[13,14,8,10,15,1,14,12,9,11], H:[15,8,1,7,9,5,8,7,6,8]};
+}
+function loadAbitur(){sp=abiturData();renderSP();}
+function spAddRow(){sp.G.push(0);sp.H.push(0);renderSP();}
+function spDelRow(){if(sp.G.length>2){sp.G.pop();sp.H.pop();renderSP();}}
+
+// rank, descending (rank 1 = highest), average rank for ties
+function ranksDesc(a){
+  const sorted=a.map((v,i)=>({v,i})).sort((p,q)=>q.v-p.v); // descending by value
+  const r=new Array(a.length);
+  let pos=0;
+  while(pos<sorted.length){
+    let end=pos;
+    while(end+1<sorted.length && sorted[end+1].v===sorted[pos].v) end++;
+    // positions pos..end share ranks (pos+1)..(end+1) -> average
+    const avg=( (pos+1)+(end+1) )/2;
+    for(let t=pos;t<=end;t++) r[sorted[t].i]=avg;
+    pos=end+1;
+  }
+  return r;
+}
+function pearson(a,bb){
+  const n=a.length;if(n<2)return null;
+  const ma=meanArr(a),mb=meanArr(bb);
+  let cov=0,va=0,vb=0;
+  for(let i=0;i<n;i++){cov+=(a[i]-ma)*(bb[i]-mb);va+=(a[i]-ma)**2;vb+=(bb[i]-mb)**2;}
+  cov/=n;va/=n;vb/=n;
+  const sa=Math.sqrt(va),sb=Math.sqrt(vb);
+  return {cov,sa,sb,r:(sa>0&&sb>0)?cov/(sa*sb):0};
+}
+function renderSP(){
+  const n=sp.G.length;
+  const rG=ranksDesc(sp.G), rH=ranksDesc(sp.H);
+  // table
+  let h='<table class="minitbl"><tr><th>i</th><th>German G</th><th>History H</th><th>rg(G)</th><th>rg(H)</th></tr>';
+  for(let i=0;i<n;i++){
+    h+=`<tr><td>${i+1}</td>
+      <td><input style="width:46px" value="${sp.G[i]}" data-g="${i}" inputmode="numeric"></td>
+      <td><input style="width:46px" value="${sp.H[i]}" data-h="${i}" inputmode="numeric"></td>
+      <td>${fmt(rG[i],1)}</td><td>${fmt(rH[i],1)}</td></tr>`;
+  }
+  h+='</table>';
+  document.getElementById('sptbl').innerHTML=h;
+  document.querySelectorAll('#sptbl input[data-g]').forEach(inp=>inp.addEventListener('change',e=>{sp.G[+e.target.dataset.g]=+e.target.value||0;renderSP();}));
+  document.querySelectorAll('#sptbl input[data-h]').forEach(inp=>inp.addEventListener('change',e=>{sp.H[+e.target.dataset.h]=+e.target.value||0;renderSP();}));
+
+  const pear=pearson(sp.G,sp.H);
+  const spc=pearson(rG,rH);
+  document.getElementById('sppear').textContent=pear?fmt(pear.r,4):"—";
+  document.getElementById('sppear2').textContent=pear?fmt(pear.r,3):"—";
+  document.getElementById('spcov').textContent=spc?fmt(spc.cov,2):"—";
+  document.getElementById('spsg').textContent=spc?fmt(spc.sa,4):"—";
+  document.getElementById('spsh').textContent=spc?fmt(spc.sb,4):"—";
+  document.getElementById('spsp').textContent=spc?fmt(spc.r,4):"—";
+  document.getElementById('spsp2').textContent=spc?fmt(spc.r,3):"—";
+}
+
+/* ============================================================
+   init + resize
+   ============================================================ */
+preset('pos');
+loadDeck();
+loadAbitur();
+let rt;
+window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(draw,80);});
+window.addEventListener('load',draw);   // ensure clientWidth is final after layout
+</script>
+</body>
+</html>

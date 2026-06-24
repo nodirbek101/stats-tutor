@@ -1,0 +1,118 @@
+\documentclass[11pt]{article}
+\input{../_template/preamble.tex}
+
+\title{\textcolor{fsblue}{\textbf{Chapter 11 — Point Estimators}}\\[2pt]
+\large Frankfurt School · Statistics \& Probability · Study Guide}
+\author{Claude — personal tutor}\date{}
+\begin{document}
+\maketitle
+\hrule\vspace{4pt}
+\noindent\textit{Based on the course deck (Schira, ch.~13). Inferential statistics begins: use a
+sample to estimate unknown population parameters ($\mu,\sigma^2$). What makes an estimator
+\emph{good} — unbiasedness, efficiency, consistency, MSE. Every number recomputed in Python.}
+\vspace{6pt}\hrule
+\tableofcontents\vspace{8pt}
+
+\section{Random sampling}
+\begin{formulabox}
+A \textbf{pure random sample}: every unit has equal chance of selection. Modelled by an urn:
+\textbf{with replacement} $\Rightarrow X_1,\dots,X_n$ are \textbf{i.i.d.} Each $X_i$ has the
+\emph{population} distribution. Without replacement the draws are dependent, but $\approx$ i.i.d.\ when
+$n\ll N$.
+\end{formulabox}
+
+\section{Point estimators}
+\begin{formulabox}
+A \textbf{point estimator} for a parameter $\theta$ is a function of the sample
+$\hat\theta=\hat\theta(X_1,\dots,X_n)$. It is itself a \textbf{random variable}.
+For $\mu$ candidates include $\hat\mu_1=X_1$, $\hat\mu_2=\tfrac{X_1+X_2}{2}$,
+$\hat\mu_3=\bar X=\tfrac1n\sum X_i$.
+\end{formulabox}
+
+\section{Unbiasedness}
+\begin{formulabox}
+$\hat\theta$ is \textbf{unbiased} if $E(\hat\theta)=\theta$ — on average it hits the truth.
+\textbf{Bias} $=E(\hat\theta)-\theta$.
+\end{formulabox}
+\begin{example}
+$E(\hat\mu_1)=E(X_1)=\mu$, $E(\hat\mu_2)=\tfrac12(\mu+\mu)=\mu$, $E(\bar X)=\mu$ — all three are
+unbiased. So unbiasedness alone doesn't pick a winner.
+\end{example}
+
+\section{Efficiency}
+\begin{formulabox}
+Among unbiased estimators, the \textbf{more efficient} one has \emph{smaller variance}. The
+\textbf{best} unbiased estimator minimises $V(\hat\theta)$.
+\end{formulabox}
+\begin{example}
+$V(\hat\mu_1)=\sigma^2$, $V(\hat\mu_2)=\tfrac14(\sigma^2+\sigma^2)=\tfrac{\sigma^2}{2}$,
+$V(\bar X)=\dfrac{\sigma^2}{n}$. The sample mean $\bar X$ is the most efficient — and improves with $n$.
+\begin{center}
+\includegraphics[width=0.48\linewidth]{figures/efficiency.pdf}\hfill
+\includegraphics[width=0.48\linewidth]{figures/bias_variance.pdf}
+\end{center}
+\end{example}
+
+\section{Estimator for the mean}
+\begin{formulabox}
+\[ \hat\mu:=\bar X \quad\text{(unbiased, efficient).} \]
+\end{formulabox}
+\begin{example}
+$n=10$ heights (cm): $176,180,181,168,177,186,184,173,182,177$.
+$\hat\mu=\bar x=178.4$ cm — one realization of the random variable $\bar X$.
+\end{example}
+
+\section{Estimator for the variance — the $n-1$ correction}
+\begin{formulabox}
+Naive estimator $S^2=\tfrac1n\sum(X_j-\bar X)^2$ is \textbf{biased}:
+\[ E(S^2)=\frac{n-1}{n}\sigma^2\quad(\text{underestimates }\sigma^2). \]
+Corrected (unbiased) estimator:
+\[ \hat\sigma^2:=\frac{n}{n-1}S^2=\frac{1}{n-1}\sum_j (X_j-\bar X)^2. \]
+\end{formulabox}
+\begin{intuition}
+We divide by $n-1$ because the data already ``spent'' one piece of information estimating $\bar X$:
+since $\sum(X_i-\bar X)=0$, only $n-1$ deviations are free — \textbf{one degree of freedom lost}.
+The proof uses Steiner with $d=\mu$: $E(S^2)=\tfrac1n\sum V(X_i)-V(\bar X)=\sigma^2-\tfrac{\sigma^2}{n}
+=\tfrac{n-1}{n}\sigma^2$.
+\begin{center}\includegraphics[width=0.5\linewidth]{figures/n_minus_1.pdf}\end{center}
+\end{intuition}
+\begin{example}
+Same heights: $s^2=25.84$ (naive). Unbiased $\hat\sigma^2=\tfrac{10}{9}\cdot25.84=28.7111$,
+$\hat\sigma=5.3583$ cm.
+\end{example}
+\begin{mistake}
+Using the naive $\tfrac1n$ formula to estimate a \emph{population} variance from a sample. For the
+sample's own description (Ch.~2) $\tfrac1n$ is fine; to \emph{estimate} $\sigma^2$ you must use
+$\tfrac{1}{n-1}$.
+\end{mistake}
+
+\section{Asymptotic unbiasedness \& consistency}
+\begin{formulabox}
+\textbf{Asymptotically unbiased:} $\lim_{n\to\infty}E(\hat\theta_n)=\theta$. (The naive $S^2$ qualifies:
+$\tfrac{n-1}{n}\to1$.)\\
+\textbf{Consistent:} $\hat\theta_n\xrightarrow{P}\theta$, i.e.\ $P(|\hat\theta_n-\theta|>\varepsilon)\to0$.
+\textbf{Sufficient condition:} $E(\hat\theta_n)\to\theta$ \emph{and} $V(\hat\theta_n)\to0$.
+\end{formulabox}
+
+\section{Mean squared error \& the bias--variance trade-off}
+\begin{formulabox}
+\[ \mathrm{MSE}(\hat\theta)=E[(\hat\theta-\theta)^2]=V(\hat\theta)+\mathrm{bias}^2. \]
+\end{formulabox}
+\begin{intuition}
+Total error has two parts: random scatter (variance) and systematic offset (bias$^2$). A \emph{slightly
+biased} estimator with much smaller variance can beat an unbiased one on MSE — choose the smaller MSE.
+\begin{center}\includegraphics[width=0.5\linewidth]{figures/mse.pdf}\end{center}
+\end{intuition}
+
+\section*{Chapter 11 — mastery checklist}
+\addcontentsline{toc}{section}{Mastery checklist}
+\begin{enumerate}[nosep]
+  \item Explain i.i.d.\ sampling and that an estimator is a random variable.
+  \item Check unbiasedness $E(\hat\theta)=\theta$ for candidate estimators.
+  \item Compare efficiency via variance; know $V(\bar X)=\sigma^2/n$ is smallest.
+  \item Use $\hat\mu=\bar X$; compute it from data.
+  \item Know $E(S^2)=\tfrac{n-1}{n}\sigma^2$ and use $\hat\sigma^2=\tfrac{1}{n-1}\sum(X_j-\bar X)^2$; explain the lost df.
+  \item Define asymptotic unbiasedness and consistency (and the sufficient condition).
+  \item Decompose $\mathrm{MSE}=V+\mathrm{bias}^2$ and reason about the trade-off.
+\end{enumerate}
+\end{document}

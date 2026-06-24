@@ -1,0 +1,122 @@
+\documentclass[11pt]{article}
+\input{../_template/preamble.tex}
+
+\title{\textcolor{fsblue}{\textbf{Chapter 4 — Linear Regression}}\\[2pt]
+\large Frankfurt School · Statistics \& Probability · Study Guide}
+\author{Claude — personal tutor}
+\date{}
+\begin{document}
+\maketitle
+\hrule\vspace{4pt}
+\noindent\textit{Based on the course deck (Schira, ch.~4). Correlation \emph{measures} a link;
+regression \emph{models} it: fit a line $y=a+bx$ that best explains $Y$ from $X$ via least squares.
+Every number recomputed in Python.}
+\vspace{6pt}\hrule
+\tableofcontents\vspace{8pt}
+
+\section{The regression line}
+\begin{intuition}
+Correlation treats $X,Y$ symmetrically. Regression picks a \textbf{direction}: $X$ explains $Y$.
+We draw the line that runs through the heart of the point cloud, so its height at each $x_i$ is our
+best guess $\hat y_i$ for $y_i$.
+\end{intuition}
+\begin{formulabox}
+Model: $y_i=a+bx_i+e_i$, fitted values $\hat y_i=a+bx_i$, \textbf{residual} $e_i=y_i-\hat y_i$
+(vertical gap).
+\end{formulabox}
+\begin{intuition}
+Why not minimise $\sum e_i$ or $\sum|e_i|$? The first cancels (positives offset negatives); the
+second has no clean, unique formula. Squaring both fixes the sign problem \emph{and} gives a unique,
+differentiable solution.
+\end{intuition}
+
+\section{Least squares \& the normal equations}
+\begin{formulabox}
+Minimise $\mathrm{RSS}(a,b)=\sum_{j}(y_j-a-bx_j)^2$. Setting $\partial/\partial a=\partial/\partial b=0$
+gives the \textbf{normal equations}
+\[ \sum_j(y_j-a-bx_j)=0,\qquad \sum_j(y_j-a-bx_j)x_j=0. \]
+Solving (using $s_X^2=\overline{x^2}-\bar x^2$, $c_{XY}=\overline{xy}-\bar x\bar y$):
+\[ \boxed{\,b=\dfrac{c_{XY}}{s_X^2},\qquad a=\bar y-b\bar x\,}\quad (s_X>0). \]
+\end{formulabox}
+
+\section{Properties of the regression line}
+\begin{formulabox}
+\begin{enumerate}[nosep]
+  \item \textbf{Passes through the centroid} $(\bar x,\bar y)$; residuals sum to zero
+        ($\sum e_j=0$, $\sum e_jx_j=0$, $\sum e_j\hat y_j=0$).
+  \item \textbf{Minimises the variance of residuals} $s_E^2=\tfrac1n\mathrm{RSS}$.
+  \item \textbf{Slope vs.\ correlation:} $b=\dfrac{c_{XY}}{s_X^2}=r_{XY}\dfrac{s_Y}{s_X}$
+        (flatter when $|r|$ is smaller).
+  \item \textbf{Variance decomposition:} $\;s_Y^2=s_{\hat Y}^2+s_E^2$ (explained $+$ unexplained).
+\end{enumerate}
+\end{formulabox}
+\begin{formulabox}
+\textbf{Coefficient of determination} (goodness of fit):
+\[ R^2:=\frac{s_{\hat Y}^2}{s_Y^2}=r_{XY}^2,\qquad 0\le R^2\le 1. \]
+$R^2$ is the \emph{share of $Y$'s variance explained by $X$}.
+\end{formulabox}
+
+\section{Worked example — bakery (marketing $\to$ revenue)}
+\begin{example}
+$n=10$. $X=$ marketing, $Y=$ revenue (thousand €).\\
+Working sums: $\sum x=188,\ \sum y=1917,\ \sum x^2=3712,\ \sum xy=36968,\ \sum y^2=373873.$
+\[ \bar x=18.8,\quad \bar y=191.7. \]
+\[ s_X^2=\tfrac{3712}{10}-18.8^2=17.76,\qquad s_Y^2=\tfrac{373873}{10}-191.7^2=638.41. \]
+\[ c_{XY}=\tfrac{36968}{10}-18.8\cdot191.7=3696.8-3603.96=92.84. \]
+\[ r_{XY}=\frac{92.84}{\sqrt{17.76}\sqrt{638.41}}=0.872,\qquad R^2=0.872^2=0.760. \]
+\[ b=\frac{92.84}{17.76}=5.2274,\qquad a=191.7-5.2274\cdot18.8=93.4249. \]
+\[ \boxed{\,y=93.4249+5.2274\,x\,} \]
+\textbf{Interpretation.} Each extra €1{,}000 of marketing is associated with about €5{,}227 more
+revenue; $76\%$ of revenue variation is explained by marketing.
+\begin{center}
+\includegraphics[width=0.55\linewidth]{figures/bakery_regression.pdf}\hfill
+\includegraphics[width=0.42\linewidth]{figures/variance_decomp.pdf}
+\end{center}
+(Check: $s_{\hat Y}^2=485.32$, $s_E^2=153.09$, sum $=638.41=s_Y^2$; $485.32/638.41=0.760$.)
+\end{example}
+\begin{mistake}
+Swapping $X$ and $Y$. The regression of $Y$ on $X$ ($b=c_{XY}/s_X^2$) is \emph{not} the same line
+as $X$ on $Y$ ($b'=c_{XY}/s_Y^2$). Always fix which variable is the dependent one. Also: $a,b$ carry
+units; only $r$ and $R^2$ are unit-free.
+\end{mistake}
+
+\section{Nonlinear \& multiple regression}
+\begin{intuition}
+If the cloud is clearly curved, transform it \emph{into} a line, fit with the same formulas, then
+transform back.
+\end{intuition}
+\begin{formulabox}
+\textbf{Log-linear} (power law): $\log y=a+b\log x \Rightarrow y=\alpha x^\beta$, with
+$\alpha=e^{a},\ \beta=b$.\\
+\textbf{Semi-log} (exponential): $\ln y=a+bx \Rightarrow y=\alpha e^{\beta x}$.\\
+General recipe: (1) transform data, (2) run LSM on $(X,Y)$, (3) back-transform $\alpha=e^a,\ \beta=b$.
+\end{formulabox}
+\begin{example}[Semi-log demand $y=\alpha e^{\beta/x}$]
+Set $X=1/x,\ Y=\ln y$. LSM gives $a=3.856,\ b=-2.100$, so $\alpha=e^{3.856}=47.28,\ \beta=-2.100$:
+$\;y=47.28\,e^{-2.100/x}$.
+\begin{center}\includegraphics[width=0.5\linewidth]{figures/semilog.pdf}\end{center}
+\end{example}
+\begin{formulabox}
+\textbf{Quadratic} $y=a+b_1x+b_2x^2$ (treat $x$ and $x^2$ as two regressors — multiple regression).
+Good for relationships that \emph{reverse} direction.\\
+\textbf{Multiple regression:} $y_i=b_0+b_1x_{1i}+\dots+b_kx_{ki}+e_i$ (a regression plane/hyperplane).
+\end{formulabox}
+\begin{example}[Fertilizer $\to$ corn]
+Quadratic LSM: $y=881+123x-0.44x^2$, maximised at $x=-b_1/(2b_2)\approx139.8$ kg/ha.
+\begin{center}\includegraphics[width=0.5\linewidth]{figures/quadratic.pdf}\end{center}
+\end{example}
+\paragraph{A peek at inference (Ch.~13).} Software reports each coefficient with a $p$-value: the
+probability of wrongly declaring it $\neq0$. Small $p$ ($\star\star\star$) $\Rightarrow$ the variable
+genuinely matters; e.g.\ income $p=0.0036\%$ (very significant), constant $p=16.1\%$ (not).
+
+\section*{Chapter 4 — mastery checklist}
+\addcontentsline{toc}{section}{Mastery checklist}
+\begin{enumerate}[nosep]
+  \item State the model $y_i=a+bx_i+e_i$ and why least squares (unique, sign-safe).
+  \item Derive/recall $b=c_{XY}/s_X^2$, $a=\bar y-b\bar x$ from the normal equations.
+  \item List the 4 properties (centroid, $\sum e=0$, slope$=r\,s_Y/s_X$, variance split).
+  \item Compute $R^2=r^2=s_{\hat Y}^2/s_Y^2$ and interpret it.
+  \item Run the bakery example end-to-end from the working sums.
+  \item Linearise log-linear / semi-log / quadratic models and back-transform $\alpha=e^a,\beta=b$.
+\end{enumerate}
+\end{document}

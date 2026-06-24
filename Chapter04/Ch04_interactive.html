@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch.4 — Least-Squares Regression Lab</title>
+<link rel="stylesheet" href="../assets/shared.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/contrib/auto-render.min.js"></script>
+<style>
+  /* page shell (palette/cards/buttons/howto/selfcheck/gloss come from shared.css) */
+  .wrap{max-width:1040px;margin:18px auto;padding:0 18px;display:grid;grid-template-columns:1.3fr 1fr;gap:16px;}
+  .card.full{grid-column:1 / -1;}
+  canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:crosshair;display:block;}
+  .stat{margin-bottom:8px;}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px;align-items:center;}
+  .controls label{font-size:13px;display:inline-flex;align-items:center;gap:5px;}
+  .eq{font-size:15px;font-weight:700;color:var(--red);background:#fbeaea;padding:8px 10px;border-radius:8px;text-align:center;}
+  .interp{font-size:13px;line-height:1.55;background:color-mix(in srgb, var(--accent) 7%, #fff);
+          border-radius:8px;padding:9px 11px;margin-top:8px;color:var(--ink);}
+  .interp b{color:var(--fsblue);}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--muted);margin-top:8px;}
+  .legend span{display:inline-flex;align-items:center;gap:5px;}
+  .legend i{width:14px;height:14px;border-radius:3px;display:inline-block;}
+  .legend i.line{height:0;border-top:3px solid #003366;width:18px;border-radius:0;}
+  .legend i.dot{border-radius:50%;}
+  /* variance decomposition bar */
+  .vbar{display:flex;height:30px;border-radius:7px;overflow:hidden;border:1px solid var(--line);font-size:11px;font-weight:700;color:#fff;}
+  .vbar .exp{background:var(--green);display:flex;align-items:center;justify-content:center;}
+  .vbar .unexp{background:#b06a6a;display:flex;align-items:center;justify-content:center;}
+  /* mini canvases for nonlinear panel */
+  .mini{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;display:block;}
+  .tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
+  .tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:8px 0;}
+  .kv .k{color:var(--muted);}
+  .kv .v{font-weight:700;color:var(--fsblue);font-variant-numeric:tabular-nums;}
+  .hintline{font-size:11.5px;color:var(--muted);margin-top:6px;}
+  @media(max-width:760px){
+    .wrap{grid-template-columns:1fr;}
+    .card.full{grid-column:auto;}
+  }
+</style>
+</head>
+<body data-chapter="4" data-part="I">
+<script src="../assets/site.js"></script>
+<header>
+  <h1>Chapter 4 · Least-Squares Regression Lab</h1>
+  <p>Fit a line \(y=a+b\cdot x\) through a point cloud by least squares — then read what the slope and \(R^2\) actually mean, and meet the nonlinear cousins.</p>
+</header>
+<div class="wrap">
+
+  <!-- ============ TOP GUIDANCE (spans both columns) ============ -->
+  <div class="card full">
+    <div class="howto" style="margin:0;">
+      <h4>What to try</h4>
+      <p>1. Click <b>Load bakery data</b>, tick <b>show residual squares</b>, then <b>drag one point far up</b> — watch RSS and the total gold area explode. Least squares is the single line that makes that total area smallest.</p>
+      <p>2. The line always pivots through the <b style="color:#a06f00;">gold centroid</b> dot \((\bar{x},\bar{y})\). Drag points around and confirm it never leaves that point.</p>
+      <p>3. <b>Flatten the cloud</b> (drag points toward a horizontal band): watch the correlation <span class="gloss" tabindex="0" data-tip="\(r\) = correlation: how tightly the points hug a straight line, from \(-1\) to \(+1\).">\(r\)</span> and the slope \(b\) shrink together, because \(b=r\cdot s_Y/s_X\).</p>
+    </div>
+  </div>
+
+  <!-- ============ LEFT: SCATTER SANDBOX ============ -->
+  <div class="card">
+    <h2>Scatter + regression line</h2>
+    <div class="controls">
+      <button onclick="loadBakery()">Load bakery data</button>
+      <button onclick="undoPoint()" id="undoBtn">Undo</button>
+      <button onclick="deleteNearestUI()" title="Removes the point nearest the centre, or use right-click / ctrl-click on a point">Delete central point</button>
+      <button onclick="clearAll()">Clear</button>
+      <label><input type="checkbox" id="sq" onchange="draw()"> show residual squares
+        (<span class="gloss" tabindex="0" data-tip="\(e\) = residual = actual \(y\) minus predicted \(\hat{y}\) (the vertical gap). \(e^2\) is its square; least squares minimises the sum of these.">\(e^2\)</span>)</label>
+      <label><input type="checkbox" id="cent" checked onchange="draw()"> show centroid \((\bar{x},\bar{y})\)</label>
+    </div>
+    <canvas id="sc" width="560" height="460"></canvas>
+    <div class="legend">
+      <span><i class="line"></i> LSM fit line</span>
+      <span><i class="dot" style="background:#003366;"></i> data point</span>
+      <span><i class="dot" style="background:#c8860b;border:2px solid #fff;box-shadow:0 0 0 1px #a06f00;"></i> centroid \((\bar{x},\bar{y})\)</span>
+      <span><i style="background:rgba(184,134,11,.30);border:1px solid rgba(184,134,11,.8);"></i> residual square (area \(=e^2\))</span>
+    </div>
+    <p class="note"><b>LSM</b> = <b>L</b>east-<b>S</b>quares <b>M</b>ethod. Each gold box is drawn as a true (on-screen) square whose side is the vertical residual \(e\) (the gap to the line), so its area \(=e^2\). The LSM line is the one position + slope that makes the <b>total gold area</b> \(\sum e^2\) as small as possible — and it always passes through the centroid \((\bar{x},\bar{y})\).</p>
+    <p class="hintline">Delete a point: <b>right-click</b> it, or <b>ctrl-click / two-finger tap</b> it (Mac trackpad), or use the <b>Delete a point</b> button above.</p>
+  </div>
+
+  <!-- ============ RIGHT: FITTED MODEL ============ -->
+  <div class="card">
+    <h2>Fitted model</h2>
+    <div class="eq" id="eq">y = a + b·x</div>
+    <div style="height:8px"></div>
+    <div class="stat"><div class="lab">slope \(b=\)
+      <span class="gloss" tabindex="0" data-tip="\(c_{XY}\) = covariance of \(X\) and \(Y\): how \(X\) and \(Y\) vary together (the deck's \(c_{XY}\)).">\(c_{XY}\)</span> /
+      <span class="gloss" tabindex="0" data-tip="\(s^2_X\) = variance of \(X\): how spread out the \(x\)-values are.">\(s^2_X\)</span></div>
+      <div class="val" id="b">—</div></div>
+    <div class="stat"><div class="lab">intercept \(a=\bar{y}-b\cdot\bar{x}\)</div><div class="val" id="a">—</div></div>
+    <div class="stat"><div class="lab">
+      <span class="gloss" tabindex="0" data-tip="\(R^2\) = coefficient of determination \(=r^2\): the share of \(Y\)'s variance explained by \(X\) (0 to 1).">\(R^2\)</span>
+      \(=r^2\) (goodness of fit)</div><div class="val" id="R2">—</div></div>
+    <div class="stat"><div class="lab">correlation
+      <span class="gloss" tabindex="0" data-tip="\(r=r_{XY}\) = sample correlation: tightness and direction of the linear link, \(-1\) to \(+1\).">\(r\)</span></div>
+      <div class="val" id="r">—</div></div>
+    <div class="stat"><div class="lab">
+      <span class="gloss" tabindex="0" data-tip="RSS = residual sum of squares \(=\sum e^2\), the total gold area you are minimising. \(e\) = actual \(-\) predicted.">RSS \(=\sum e^2\)</span></div>
+      <div class="val" id="rss">—</div></div>
+
+    <div class="interp" id="interp">Add at least two points (with some spread in x) to fit a line.</div>
+
+    <p class="note">With the bakery data you should get \(b\approx5.23\), \(a\approx93.42\), \(R^2\approx0.760\) — exactly the study-guide numbers.</p>
+
+    <div class="selfcheck">
+      <p><b>Self-check.</b> If \(R^2=0.76\), what share of \(Y\)'s variation is <i>not</i> explained by \(X\), and what does the slope \(b=5.23\) mean for the bakery?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer"><b>24%</b> is unexplained (\(1-0.76=0.24\)). And \(b=5.23\) means: each extra €1,000 of marketing is associated with about <b>€5,227 more revenue</b>. (\(a\) and \(b\) carry units; only \(r\) and \(R^2\) are unit-free.)</div>
+    </div>
+  </div>
+
+  <!-- ============ VARIANCE DECOMPOSITION ============ -->
+  <div class="card full">
+    <h2>Where \(R^2\) comes from — splitting the variance of Y</h2>
+    <p class="note" style="margin-top:0;">The deck's property 4: total variance of \(Y\) splits cleanly into an <b style="color:var(--green);">explained</b> part and an <b style="color:#b06a6a;">unexplained</b> part —
+      <span class="gloss" tabindex="0" data-tip="\(s^2_Y\) = total variance of \(Y\). \(s^2_{\hat{Y}}\) = variance of the fitted values \(\hat{y}\) (explained by \(X\)). \(s^2_E\) = variance of the residuals (left over).">\(s^2_Y = s^2_{\hat{Y}} + s^2_E\)</span>
+      — and \(R^2\) is just the explained share \(s^2_{\hat{Y}}/s^2_Y\). This bar is computed live from the points on the left.</p>
+    <div class="vbar"><div class="exp" id="vExp" style="width:76%">explained 76%</div><div class="unexp" id="vUnexp" style="width:24%">24%</div></div>
+    <div class="kv" style="margin-top:10px;">
+      <div class="k">explained variance \(s^2_{\hat{Y}}\)</div><div class="v" id="sYhat">—</div>
+      <div class="k">unexplained variance \(s^2_E\)</div><div class="v" id="sE">—</div>
+      <div class="k">total variance \(s^2_Y=s^2_{\hat{Y}}+s^2_E\)</div><div class="v" id="sY">—</div>
+      <div class="k">\(R^2=s^2_{\hat{Y}}/s^2_Y\)</div><div class="v" id="R2b">—</div>
+    </div>
+    <div class="howto">
+      <h4>Notice</h4>
+      <p>For the bakery data the split is <b>\(485.32+153.09=638.41\)</b>, and \(485.32/638.41=\) <b>0.760</b> \(=R^2\). A perfectly flat cloud would push the whole bar red (\(R^2\to0\)); points landing exactly on a sloped line would push it fully green (\(R^2\to1\)).</p>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> A line on the bakery data is <i>not</i> perfect, yet \(R^2=0.760\). Which of the two variance pieces is the bigger one, and why does that make the fit "good"?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">The <b>explained</b> piece (\(s^2_{\hat{Y}}=485.32\)) is far bigger than the unexplained piece (\(s^2_E=153.09\)). Marketing accounts for about three-quarters of why revenue varies, so the line captures most of the structure — that is what a high \(R^2\) means.</div>
+    </div>
+  </div>
+
+  <!-- ============ SLOPE = r·sY/sX MINI-DEMO is folded into interp; next: nonlinear ============ -->
+  <div class="card full">
+    <h2>When the cloud is curved — linearise, fit, transform back</h2>
+    <p class="note" style="margin-top:0;">If the scatter clearly curves, the deck's recipe is: <b>(1)</b> transform the data into a straight line, <b>(2)</b> run the same LSM formulas on the transformed pairs, <b>(3)</b> transform the coefficients back. Below are the deck's two worked models plus the quadratic. The black curve is the fitted nonlinear model; blue dots are the data.</p>
+    <div class="tabs">
+      <button id="tab-semilog" class="active" onclick="showNL('semilog')">Semi-log demand</button>
+      <button id="tab-loglin" onclick="showNL('loglin')">Log-linear (power law)</button>
+      <button id="tab-quad" onclick="showNL('quad')">Quadratic (fertilizer)</button>
+    </div>
+    <div class="wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0;padding:0;max-width:none;">
+      <div><canvas id="nl" class="mini" width="480" height="340"></canvas></div>
+      <div>
+        <div class="eq" id="nlEq" style="font-size:14px;">—</div>
+        <div class="kv" id="nlKV" style="margin-top:10px;"></div>
+        <p class="note" id="nlNote" style="margin-top:0;"></p>
+      </div>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> For the semi-log demand model \(y=\alpha\cdot e^{\beta/x}\) (<span class="gloss" tabindex="0" data-tip="\(\beta\) (beta) is the back-transformed slope; here it multiplies \(1/x\) in the exponent.">\(\beta\)</span> in the exponent), what transformations
+        <span class="gloss" tabindex="0" data-tip="\(\xi\) here just denotes 'the transformed regressor' — the new variable you regress on.">\(\xi\)</span>
+        turn it into a straight line \(Y=a+bX\), and how do you recover \(\alpha\) from \(a\)?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Set <b>\(X=1/x\)</b> and <b>\(Y=\ln y\)</b>. Then \(\ln y=a+b\cdot(1/x)\) is linear, with \(b=\beta\). Back-transform with <b>\(\alpha=e^a\)</b> (here 'log' means the natural log \(\ln\), so \(e^a\) is the right inverse). The deck's data give \(a=3.856\), \(b=-2.100\), so \(\alpha=e^{3.856}=47.28\) and the model is \(y=47.28\cdot e^{-2.100/x}\).</div>
+    </div>
+  </div>
+
+  <!-- ============ COMMON MISTAKE: swapping X and Y ============ -->
+  <div class="card full">
+    <h2>Common mistake — swapping X and Y</h2>
+    <p class="note" style="margin-top:0;">Regression picks a <b>direction</b>: \(X\) explains \(Y\). The line for "\(Y\) on \(X\)" (slope \(b=c_{XY}/s^2_X\)) is <b>not</b> the same as the line for "\(X\) on \(Y\)" (slope \(b'=c_{XY}/s^2_Y\)). They only coincide when the fit is perfect. Always fix which variable is dependent first.</p>
+    <div class="kv">
+      <div class="k">bakery slope, \(Y\) on \(X\) (revenue from marketing)</div><div class="v">\(b=5.2275\)</div>
+      <div class="k">bakery slope, \(X\) on \(Y\) (marketing from revenue)</div><div class="v">\(b'=0.1454\)</div>
+      <div class="k">note \(1/b'=6.88\ne b\)</div><div class="v">the two lines differ</div>
+    </div>
+    <div class="selfcheck">
+      <p><b>Self-check.</b> Why is \(1/b'\) (\(=6.88\)) not equal to the slope \(b\) (\(=5.2275\))?</p>
+      <button class="reveal" data-reveal>Show answer</button>
+      <div class="answer">Because each line minimises the squared error in a <i>different direction</i> (vertical gaps for \(Y\)-on-\(X\), horizontal gaps for \(X\)-on-\(Y\)). Their slopes satisfy \(b\cdot b'=r^2=0.760\), not 1. Inverting one slope does not give the other unless \(r^2=1\) (a perfect fit). Indeed \(5.2275\times0.1454=0.760=R^2\). Only \(r\) and \(R^2\) are symmetric in \(X\) and \(Y\).</div>
+    </div>
+    <p class="note">This lab covers the basic LSM line, the variance split, and the nonlinear models. For the full normal-equation derivation and the multiple-regression / p-value peek, see the Chapter 4 study guide.</p>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   SHARED dpr-aware canvas setup. Each canvas keeps a fixed
+   "design" coordinate space (CSS pixels); the backing store is
+   scaled by devicePixelRatio so everything is crisp on Retina.
+   ALL drawing uses the design size below, never canvas.width.
+   ============================================================ */
+function setupHiDPI(canvas){
+  const dpr=window.devicePixelRatio||1;
+  // Capture the ORIGINAL design size ONCE. Setting canvas.width below mutates the
+  // width attribute, so re-reading canvas.width on every redraw would re-multiply
+  // by dpr and explode the backing store on HiDPI (Retina) displays — eventually
+  // crashing the tab. Capture-once keeps the design size constant.
+  if(canvas._dw===undefined){ canvas._dw=canvas.width; canvas._dh=canvas.height; }
+  const dw=canvas._dw, dh=canvas._dh;
+  canvas.width=Math.round(dw*dpr);
+  canvas.height=Math.round(dh*dpr);
+  canvas.style.aspectRatio=dw+' / '+dh;             // keep CSS box proportional
+  const ctx=canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);                // 1 unit = 1 CSS pixel, re-applied on resize
+  return ctx;
+}
+
+/* ===================== MAIN SCATTER SANDBOX ===================== */
+const c=document.getElementById('sc');
+let x=setupHiDPI(c);
+const W=c._dw,H=c._dh,pad=44;                       // design coords (CSS px) used for ALL math
+const GOLD=getComputedStyle(document.documentElement).getPropertyValue('--fsgold').trim()||'#b8860b';
+const CENT='#c8860b';                               // distinct centroid colour (brighter than square gold)
+function goldA(al){const h=GOLD.replace('#','');const r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16);return `rgba(${r},${g},${b},${al})`;}
+let hint=0;
+const X0=0,X1=30,Y0=120,Y1=260;
+let pts=[];
+function PX(v){return pad+(v-X0)/(X1-X0)*(W-2*pad);}
+function PY(v){return H-pad-(v-Y0)/(Y1-Y0)*(H-2*pad);}
+function invX(px){return X0+(px-pad)/(W-2*pad)*(X1-X0);}
+function invY(py){return Y0+(H-pad-py)/(H-2*pad)*(Y1-Y0);}
+let drag=null;
+function mean(a){return a.reduce((s,v)=>s+v,0)/a.length;}
+
+function fit(){
+  if(pts.length<2)return null;
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+  const mx=mean(xs),my=mean(ys);
+  let cov=0,vx=0,vy=0;
+  pts.forEach(p=>{cov+=(p.x-mx)*(p.y-my);vx+=(p.x-mx)**2;vy+=(p.y-my)**2;});
+  cov/=pts.length;vx/=pts.length;vy/=pts.length;
+  if(vx===0)return {degenerate:true};               // points exist but no spread in x
+  const b=cov/vx,a=my-b*mx;
+  const sx=Math.sqrt(vx),sy=Math.sqrt(vy);
+  const r=(sx>0&&sy>0)?cov/(sx*sy):0;
+  let rss=0,s2Yhat=0;
+  pts.forEach(p=>{const yh=a+b*p.x;const e=p.y-yh;rss+=e*e;s2Yhat+=(yh-my)**2;});
+  s2Yhat/=pts.length;
+  const s2E=rss/pts.length;
+  return {a,b,r,R2:r*r,mx,my,rss,vy,s2Yhat,s2E};
+}
+
+function draw(){
+  x.clearRect(0,0,W,H);
+  // grid
+  x.strokeStyle="#eef1f5";x.lineWidth=1;
+  for(let v=X0;v<=X1;v+=5){x.beginPath();x.moveTo(PX(v),PY(Y0));x.lineTo(PX(v),PY(Y1));x.stroke();}
+  for(let v=Y0;v<=Y1;v+=20){x.beginPath();x.moveTo(PX(X0),PY(v));x.lineTo(PX(X1),PY(v));x.stroke();}
+  // axes
+  x.strokeStyle="#aab2bd";x.beginPath();x.moveTo(PX(X0),PY(Y0));x.lineTo(PX(X1),PY(Y0));x.moveTo(PX(X0),PY(Y0));x.lineTo(PX(X0),PY(Y1));x.stroke();
+  x.fillStyle="#5a6573";x.font="10px sans-serif";
+  x.textAlign="center";x.textBaseline="alphabetic";
+  for(let v=X0;v<=X1;v+=5){if(v===X0)continue;x.fillText(v,PX(v),PY(Y0)+14);}
+  x.textAlign="right";x.textBaseline="middle";
+  for(let v=Y0;v<=Y1;v+=20)x.fillText(v,pad-6,PY(v));
+  x.textAlign="center";x.textBaseline="alphabetic";
+  x.fillText("x  (marketing, €1,000)",PX((X0+X1)/2),H-6);
+  x.save();x.translate(11,PY((Y0+Y1)/2));x.rotate(-Math.PI/2);x.fillText("y  (revenue)",0,0);x.restore();
+  x.textAlign="left";x.textBaseline="alphabetic";
+
+  const f=fit();
+  if(f&&!f.degenerate){
+    // residual squares — TRUE axis-equal squares, side = |residual| in pixels,
+    // drawn to the RIGHT of each point but clipped to the plot area so nothing overflows.
+    if(document.getElementById('sq').checked){
+      x.save();
+      x.beginPath();
+      x.rect(PX(X0),PY(Y1),(W-2*pad),(H-2*pad));     // plot rectangle
+      x.clip();
+      x.lineWidth=1;
+      pts.forEach(p=>{
+        const yh=f.a+f.b*p.x;
+        const side=Math.abs(PY(p.y)-PY(yh));          // residual in screen pixels = true square side
+        const px=PX(p.x), py=PY(p.y);
+        // place the square on whichever side keeps it inside the plot; default to the right
+        const rightFits=(px+side)<=PX(X1);
+        const left=rightFits?px:Math.max(PX(X0),px-side);
+        const top=Math.min(py,PY(yh));
+        x.fillStyle=goldA(.22);x.strokeStyle=goldA(.8);
+        x.fillRect(left,top,side,side);
+        x.strokeRect(left,top,side,side);
+      });
+      x.restore();
+    }
+    // regression line
+    x.strokeStyle="#003366";x.lineWidth=2.5;
+    x.beginPath();x.moveTo(PX(X0),PY(f.a+f.b*X0));x.lineTo(PX(X1),PY(f.a+f.b*X1));x.stroke();x.lineWidth=1;
+    // residual segments (vertical gaps)
+    x.strokeStyle="#bbb";
+    pts.forEach(p=>{const yh=f.a+f.b*p.x;x.beginPath();x.moveTo(PX(p.x),PY(p.y));x.lineTo(PX(p.x),PY(yh));x.stroke();});
+    // centroid: distinct colour + white ring + label
+    if(document.getElementById('cent').checked){
+      const cx=PX(f.mx),cy=PY(f.my);
+      x.fillStyle=CENT;x.beginPath();x.arc(cx,cy,7,0,2*Math.PI);x.fill();
+      x.lineWidth=2;x.strokeStyle="#fff";x.stroke();
+      x.lineWidth=1;x.strokeStyle="#a06f00";x.beginPath();x.arc(cx,cy,8,0,2*Math.PI);x.stroke();
+      x.fillStyle="#7a5500";x.font="bold 10px sans-serif";x.textAlign="left";x.textBaseline="bottom";
+      x.fillText("(x̄, ȳ)",cx+11,cy-3);
+      x.textAlign="left";x.textBaseline="alphabetic";
+    }
+  }
+  // data points last (on top)
+  pts.forEach(p=>{x.fillStyle="#003366";x.beginPath();x.arc(PX(p.x),PY(p.y),5,0,2*Math.PI);x.fill();});
+
+  // out-of-bounds click hint
+  if(hint){
+    const msg="Click inside the grid to add a point";
+    x.font="12px sans-serif";x.textAlign="center";x.textBaseline="middle";
+    const tw=x.measureText(msg).width;
+    x.fillStyle="rgba(150,30,30,.92)";
+    x.beginPath();
+    if(x.roundRect)x.roundRect(W/2-tw/2-12,12,tw+24,26,8);
+    else x.rect(W/2-tw/2-12,12,tw+24,26);
+    x.fill();
+    x.fillStyle="#fff";x.fillText(msg,W/2,25);
+    x.textAlign="left";x.textBaseline="alphabetic";
+    clearTimeout(window._hintT);window._hintT=setTimeout(()=>{hint=0;draw();},1400);
+  }
+  updateReadouts(f);
+}
+
+function updateReadouts(f){
+  const ids=["b","a","R2","r","rss"];
+  const interp=document.getElementById('interp');
+  const sYhat=document.getElementById('sYhat'),sE=document.getElementById('sE'),sY=document.getElementById('sY'),R2b=document.getElementById('R2b');
+  const vExp=document.getElementById('vExp'),vUnexp=document.getElementById('vUnexp');
+  if(f&&!f.degenerate){
+    document.getElementById('eq').textContent=`y = ${f.a.toFixed(2)} + ${f.b.toFixed(3)}·x`;
+    document.getElementById('b').textContent=f.b.toFixed(4);
+    document.getElementById('a').textContent=f.a.toFixed(4);
+    document.getElementById('R2').textContent=f.R2.toFixed(3);
+    document.getElementById('r').textContent=f.r.toFixed(3);
+    document.getElementById('rss').textContent=f.rss.toFixed(1);
+    // live interpretation line
+    const dir=f.b>=0?"rise":"drop";
+    interp.innerHTML=`A 1-unit rise in x is associated with a <b>${f.b>=0?'+':''}${f.b.toFixed(2)}</b> ${dir} in y. `+
+      `<b>${(f.R2*100).toFixed(1)}%</b> of y's variation is explained by x (so ${((1-f.R2)*100).toFixed(1)}% is not). `+
+      `Correlation r = <b>${f.r.toFixed(3)}</b> (${f.r>=0?'positive':'negative'}, ${Math.abs(f.r)>=0.7?'strong':Math.abs(f.r)>=0.4?'moderate':'weak'}).`;
+    // variance bar
+    const exp=f.s2Yhat,unexp=f.s2E,tot=exp+unexp;
+    const ep=tot>0?exp/tot*100:0;
+    sYhat.textContent=exp.toFixed(2);sE.textContent=unexp.toFixed(2);sY.textContent=tot.toFixed(2);R2b.textContent=(tot>0?exp/tot:0).toFixed(3);
+    vExp.style.width=ep.toFixed(1)+'%';vUnexp.style.width=(100-ep).toFixed(1)+'%';
+    vExp.textContent=ep>=12?`explained ${ep.toFixed(0)}%`:'';
+    vUnexp.textContent=(100-ep)>=10?`${(100-ep).toFixed(0)}%`:'';
+  } else {
+    ids.forEach(id=>document.getElementById(id).textContent="—");
+    if(f&&f.degenerate){
+      document.getElementById('eq').textContent="need spread in x";
+      interp.textContent="These points all share the same x, so there is no unique slope. Give the points some horizontal spread.";
+    } else {
+      document.getElementById('eq').textContent="add ≥ 2 points";
+      interp.textContent="Add at least two points (with some spread in x) to fit a line.";
+    }
+    sYhat.textContent=sE.textContent=sY.textContent=R2b.textContent="—";
+    vExp.style.width='0%';vUnexp.style.width='100%';vExp.textContent='';vUnexp.textContent='no fit';
+  }
+}
+
+/* ---- interactions ---- */
+function evPt(e){const r=c.getBoundingClientRect();return {px:(e.clientX-r.left)*W/r.width,py:(e.clientY-r.top)*H/r.height};}
+function nearest(px,py){let best=-1,bd=12;pts.forEach((p,i)=>{const d=Math.hypot(px-PX(p.x),py-PY(p.y));if(d<bd){bd=d;best=i;}});return best;}
+
+c.addEventListener('mousedown',e=>{
+  if(e.button!==0)return;
+  // ctrl-click / cmd-click acts as delete (Mac trackpad friendly)
+  const {px,py}=evPt(e);
+  if(e.ctrlKey||e.metaKey){const i=nearest(px,py);if(i>=0){pts.splice(i,1);draw();}return;}
+  const i=nearest(px,py);
+  if(i>=0){drag=i;return;}
+  const vx=invX(px),vy=invY(py);
+  if(vx>=X0&&vx<=X1&&vy>=Y0&&vy<=Y1){pts.push({x:vx,y:vy});draw();}
+  else{hint=1;draw();}
+});
+c.addEventListener('mousemove',e=>{
+  if(drag===null)return;const {px,py}=evPt(e);
+  const vx=Math.max(X0,Math.min(X1,invX(px)));
+  const vy=Math.max(Y0,Math.min(Y1,invY(py)));
+  pts[drag]={x:vx,y:vy};draw();
+});
+window.addEventListener('mouseup',()=>drag=null);
+c.addEventListener('contextmenu',e=>{e.preventDefault();const {px,py}=evPt(e);const i=nearest(px,py);if(i>=0){pts.splice(i,1);draw();}});
+
+function undoPoint(){pts.pop();draw();}
+function deleteNearestUI(){
+  if(!pts.length)return;
+  // delete the point closest to the centroid (most "central"); if none fit, last point
+  if(pts.length===1){pts.pop();draw();return;}
+  const mx=mean(pts.map(p=>p.x)),my=mean(pts.map(p=>p.y));
+  let best=0,bd=Infinity;pts.forEach((p,i)=>{const d=Math.hypot(p.x-mx,p.y-my);if(d<bd){bd=d;best=i;}});
+  pts.splice(best,1);draw();
+}
+function loadBakery(){
+  const xs=[24,16,20,26,14,16,20,12,18,22],ys=[201,184,220,240,180,164,186,150,182,210];
+  pts=xs.map((v,i)=>({x:v,y:ys[i]}));draw();
+}
+function clearAll(){pts=[];draw();}
+
+/* re-apply dpr transform on resize (e.g. rotate / window change) so it stays crisp */
+window.addEventListener('resize',()=>{x=setupHiDPI(c);draw();});
+
+/* ===================== NONLINEAR PANEL ===================== */
+const nlData={
+  semilog:{
+    title:'Semi-log demand', xs:[1,2,3,5,9,15,22,30], ys:[6.9,12.5,19.3,34.8,35.8,46.2,43.9,48.4],
+    eq:'y = 47.28 · e^(−2.100 / x)',
+    f:x=>47.2818*Math.exp(-2.1004/x),
+    kv:[['transform','X = 1/x ,  Y = ln y'],['fitted line','Y = 3.856 − 2.100·X'],['back-transform','α = e^3.856 = 47.28 , β = −2.100'],['model','y = 47.28·e^(−2.100/x)']],
+    note:"Demand rises fast then saturates. Linearising with X = 1/x straightens it; α = e^a because 'log' here is the natural log.",
+    xlab:'income x', ylab:'demand y', xmax:32, ymin:0, ymax:55
+  },
+  loglin:{
+    title:'Log-linear (power law)', // illustrative power-law cloud y = 3·x^0.8
+    xs:[1,2,3,5,8,12,18,25], ys:[3.0,5.2,7.2,10.4,15.0,20.3,27.5,35.0],
+    eq:'y = α · x^β   (log y = a + b·log x)',
+    f:x=>3.0*Math.pow(x,0.80),
+    kv:[['transform','X = log x ,  Y = log y'],['fitted line','Y = 1.118 + 0.761·X'],['back-transform','α = e^1.118 = 3.06 , β = 0.76'],['model','y = 3.06·x^0.76']],
+    note:"A straight line between the LOGS of the data becomes a power curve y = α·x^β once transformed back. The deck's recipe: log both axes, run LSM, then α = e^a, β = b (here 'log' means the natural log ln, so α = e^a is the right inverse).",
+    xlab:'x', ylab:'y', xmax:27, ymin:0, ymax:40
+  },
+  quad:{
+    title:'Quadratic (fertilizer → corn)',
+    xs:[15,30,45,60,75,90,105,120,135,150,165,180,195,210],
+    ys:[1800,3600,6840,7200,8100,8460,8640,9000,9180,9000,8640,8460,8100,7740],
+    eq:'y = 881 + 123·x − 0.44·x²',
+    f:x=>881+123*x-0.44*x*x,
+    kv:[['model','y = a + b₁x + b₂x²'],['fitted','y = 881 + 123x − 0.44x²'],['method','multiple regression (x and x² as 2 regressors)'],['maximum at','x = −b₁/(2b₂) ≈ 139.8 kg/ha']],
+    note:"A parabola can REVERSE direction: corn yield rises with fertilizer, peaks near 139.8 kg/ha, then falls. That needs the quadratic term x², fitted as multiple regression.",
+    xlab:'fertilizer x', ylab:'corn y', xmax:225, ymin:0, ymax:10000
+  }
+};
+const nl=document.getElementById('nl');
+let nlx=setupHiDPI(nl);
+const NW=nl._dw,NH=nl._dh,np=42;
+function drawNL(key){
+  const d=nlData[key];
+  const xmin=0,xmax=d.xmax,ymin=d.ymin,ymax=d.ymax;
+  const PXn=v=>np+(v-xmin)/(xmax-xmin)*(NW-2*np);
+  const PYn=v=>NH-np-(v-ymin)/(ymax-ymin)*(NH-2*np);
+  nlx.clearRect(0,0,NW,NH);
+  // grid
+  nlx.strokeStyle="#eef1f5";nlx.lineWidth=1;
+  for(let i=0;i<=5;i++){const gx=xmin+(xmax-xmin)*i/5;nlx.beginPath();nlx.moveTo(PXn(gx),PYn(ymin));nlx.lineTo(PXn(gx),PYn(ymax));nlx.stroke();}
+  for(let i=0;i<=5;i++){const gy=ymin+(ymax-ymin)*i/5;nlx.beginPath();nlx.moveTo(PXn(xmin),PYn(gy));nlx.lineTo(PXn(xmax),PYn(gy));nlx.stroke();}
+  // axes
+  nlx.strokeStyle="#aab2bd";nlx.beginPath();nlx.moveTo(PXn(xmin),PYn(ymin));nlx.lineTo(PXn(xmax),PYn(ymin));nlx.moveTo(PXn(xmin),PYn(ymin));nlx.lineTo(PXn(xmin),PYn(ymax));nlx.stroke();
+  // ticks
+  nlx.fillStyle="#5a6573";nlx.font="10px sans-serif";nlx.textAlign="center";nlx.textBaseline="alphabetic";
+  for(let i=0;i<=5;i++){const gx=xmin+(xmax-xmin)*i/5;if(i>0)nlx.fillText(Math.round(gx),PXn(gx),PYn(ymin)+13);}
+  nlx.textAlign="right";nlx.textBaseline="middle";
+  for(let i=0;i<=5;i++){const gy=ymin+(ymax-ymin)*i/5;nlx.fillText(Math.round(gy),np-5,PYn(gy));}
+  nlx.textAlign="center";nlx.textBaseline="alphabetic";nlx.fillText(d.xlab,PXn((xmin+xmax)/2),NH-6);
+  nlx.save();nlx.translate(11,PYn((ymin+ymax)/2));nlx.rotate(-Math.PI/2);nlx.fillText(d.ylab,0,0);nlx.restore();
+  // fitted curve
+  nlx.strokeStyle="#111";nlx.lineWidth=2;nlx.beginPath();
+  let started=false;
+  for(let i=0;i<=200;i++){
+    const xv=xmin+(xmax-xmin)*i/200;
+    if(xv<=0&&key!=='quad')continue;                 // avoid 1/x and log(0) blow-ups
+    const yv=d.f(xv); if(!isFinite(yv))continue;
+    const Xp=PXn(xv),Yp=PYn(Math.max(ymin,Math.min(ymax,yv)));
+    if(!started){nlx.moveTo(Xp,Yp);started=true;}else nlx.lineTo(Xp,Yp);
+  }
+  nlx.stroke();nlx.lineWidth=1;
+  // data points
+  nlx.fillStyle="#003366";
+  d.xs.forEach((xv,i)=>{const yv=d.ys[i];nlx.beginPath();nlx.arc(PXn(xv),PYn(yv),4,0,2*Math.PI);nlx.fill();});
+  // side panel text
+  document.getElementById('nlEq').textContent=d.eq;
+  document.getElementById('nlNote').textContent=d.note;
+  document.getElementById('nlKV').innerHTML=d.kv.map(([k,v])=>`<div class="k">${k}</div><div class="v">${v}</div>`).join('');
+}
+function showNL(key){
+  ['semilog','loglin','quad'].forEach(k=>document.getElementById('tab-'+k).classList.toggle('active',k===key));
+  drawNL(key);
+}
+window.addEventListener('resize',()=>{nlx=setupHiDPI(nl);drawNL(currentNL);});
+let currentNL='semilog';
+const _showNL=showNL; showNL=function(k){currentNL=k;_showNL(k);};
+
+/* ---- init ---- */
+loadBakery();
+showNL('semilog');
+</script>
+</body>
+</html>

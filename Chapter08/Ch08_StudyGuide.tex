@@ -1,0 +1,107 @@
+\documentclass[11pt]{article}
+\input{../_template/preamble.tex}
+
+\title{\textcolor{fsblue}{\textbf{Chapter 8 — Multidimensional Random Variables}}\\[2pt]
+\large Frankfurt School · Statistics \& Probability · Study Guide}
+\author{Claude — personal tutor}\date{}
+\begin{document}
+\maketitle
+\hrule\vspace{4pt}
+\noindent\textit{Based on the course deck (Schira, ch.~10). Chapter 3's two-variable ideas, now in
+probability: joint/marginal/conditional distributions, independence, covariance/correlation, and the
+algebra of sums (incl.\ the $\sqrt n$-law). Every number recomputed in Python.}
+\vspace{6pt}\hrule
+\tableofcontents\vspace{8pt}
+
+\section{Joint distribution}
+\begin{formulabox}
+\textbf{Joint mass function} $f(x,y)=P(X=x\cap Y=y)$, with $f\ge0$ and $\sum_i\sum_j f(x_i,y_j)=1$.\\
+\textbf{Joint distribution function} $F(x,y)=P(X\le x\cap Y\le y)=\sum_{x_i\le x}\sum_{y_j\le y}f$.\\
+Continuous case: replace sums by integrals (joint density).
+\end{formulabox}
+\begin{example}[Two balls from an urn; $P(X{=}1,2,3)=\tfrac12,\tfrac13,\tfrac16$]
+\textbf{With replacement} (independent): $f(x,y)=f_X(x)f_Y(y)$, e.g.\ $f(1,1)=\tfrac12\cdot\tfrac12=\tfrac14$.\\
+\textbf{Without replacement} (dependent): use the multiplication theorem, e.g.\
+$f(1,1)=\tfrac12\cdot\tfrac25=\tfrac15$; note $f(3,3)=0$ (only one ``3'').
+\begin{center}\includegraphics[width=0.85\linewidth]{figures/joint_heatmaps.pdf}\end{center}
+\end{example}
+
+\section{Marginal \& conditional distributions}
+\begin{formulabox}
+\textbf{Marginals} (row/column sums): $f_X(x_i)=\sum_j f(x_i,y_j)=p_{i\bullet}$, $\ f_Y(y_j)=p_{\bullet j}$.\\
+Moments of a component use its \emph{marginal}: $\mu_X=\sum_i x_i f_X(x_i)$,
+$\ \sigma_X^2=\sum_i (x_i-\mu_X)^2 f_X(x_i)$.\\[3pt]
+\textbf{Conditional} distributions: $f_1(x\mid y_j)=\dfrac{f(x,y_j)}{f_Y(y_j)}$,
+$\ f_2(y\mid x_i)=\dfrac{f(x_i,y)}{f_X(x_i)}$.
+\end{formulabox}
+\begin{intuition}
+Conditional distributions are an investor's bread and butter: $f(\text{return}\mid \text{boom})$ vs.\
+$f(\text{return}\mid \text{recession})$. If they differ, returns \emph{depend} on the economy.
+\end{intuition}
+
+\section{Stochastic independence}
+\begin{formulabox}
+$X,Y$ are \textbf{independent} iff $f(x,y)=f_X(x)\,f_Y(y)$ for all $x,y$. Equivalently, every
+conditional distribution equals the corresponding marginal.
+\end{formulabox}
+\begin{example}
+Urn \emph{with} replacement: $f_2(y\mid x)=f_Y(y)$ for every $x\Rightarrow$ independent. Urn
+\emph{without}: conditionals differ from the marginal $\Rightarrow$ dependent.
+\end{example}
+
+\section{Covariance \& correlation}
+\begin{formulabox}
+\[ \mathrm{Cov}(X,Y)=E[(X-\mu_X)(Y-\mu_Y)]=E(XY)-E(X)E(Y). \]
+\textbf{Multiplication theorem:} $E(XY)=E(X)E(Y)+\mathrm{Cov}(X,Y)$; independent $\Rightarrow E(XY)=E(X)E(Y)$.\\
+\textbf{Rules:} $\mathrm{Cov}(X,X)=V(X)$, $\mathrm{Cov}(X,-Y)=-\mathrm{Cov}(X,Y)$, symmetric, and bilinear:
+$\mathrm{Cov}(aX{+}b,cY{+}d)=ac\,\mathrm{Cov}(X,Y)$.\\[3pt]
+\textbf{Correlation:} $\rho_{XY}=\dfrac{\mathrm{Cov}(X,Y)}{\sigma_X\sigma_Y}\in[-1,1]$.
+\end{formulabox}
+\begin{example}[Urn without replacement]
+$E(X)=E(Y)=\tfrac53$; $E(X^2)=\tfrac{10}{3}\Rightarrow V(X)=\tfrac{10}{3}-\tfrac{25}{9}=\tfrac59$.
+$E(XY)=\tfrac83$, so $\mathrm{Cov}(X,Y)=\tfrac83-\tfrac53\cdot\tfrac53=-\tfrac19$ (negative: a high first ball
+leaves lower numbers for the second).
+\end{example}
+\begin{mistake}
+\textbf{$\mathrm{Cov}=0\not\Rightarrow$ independence.} Coin tossed 4 times, $X=$ \#heads, $Y=$ \#changes:
+$E(X)=2,E(Y)=1.5,E(XY)=3$, so $\mathrm{Cov}=3-2\cdot1.5=0$ — yet $X,Y$ are clearly \emph{dependent}.
+Likewise $Y=X^2$ with $X\in\{-1,0,1\}$ has $\mathrm{Cov}=0$ but a perfect (nonlinear) relationship.
+Covariance sees only the \emph{linear} part.
+\begin{center}\includegraphics[width=0.42\linewidth]{figures/cov_zero_dependent.pdf}\end{center}
+\end{mistake}
+
+\section{Sums of random variables}
+\begin{formulabox}
+\textbf{Expectation (always):} $E(X\pm Y)=E(X)\pm E(Y)$.\\
+\textbf{Variance:} $V(X\pm Y)=V(X)+V(Y)\pm 2\,\mathrm{Cov}(X,Y)
+=\sigma_X^2+\sigma_Y^2\pm2\sigma_X\sigma_Y\rho_{XY}$.\\
+If uncorrelated: $V(X\pm Y)=V(X)+V(Y)$.\\
+\textbf{Bounds:} $|\sigma_X-\sigma_Y|\le \sigma_{X+Y}\le \sigma_X+\sigma_Y$ (triangle inequality).
+\end{formulabox}
+\begin{center}\includegraphics[width=0.5\linewidth]{figures/var_sum.pdf}\end{center}
+
+\subsection{Arithmetic mean of $n$ i.i.d.\ variables — the $\sqrt n$-law}
+\begin{formulabox}
+For independent $X_1,\dots,X_n$ each with mean $\mu$ and variance $\sigma^2$, let
+$\bar X=\tfrac1n\sum X_i$. Then
+\[ E(\bar X)=\mu,\qquad V(\bar X)=\frac{\sigma^2}{n},\qquad \sigma_{\bar X}=\frac{\sigma}{\sqrt n}. \]
+\end{formulabox}
+\begin{intuition}
+Averaging $n$ independent measurements keeps the target $\mu$ but shrinks the spread by $\sqrt n$:
+to halve your error you need \emph{four} times the data. This is the engine behind sampling and the
+next chapters.
+\begin{center}\includegraphics[width=0.5\linewidth]{figures/sqrtn_law.pdf}\end{center}
+\end{intuition}
+
+\section*{Chapter 8 — mastery checklist}
+\addcontentsline{toc}{section}{Mastery checklist}
+\begin{enumerate}[nosep]
+  \item Build a joint mass table; get marginals (row/col sums) and conditionals (divide by margin).
+  \item Test independence $f(x,y)=f_X f_Y$ (with vs.\ without replacement).
+  \item Compute component moments from marginals.
+  \item Compute $\mathrm{Cov}=E(XY)-E(X)E(Y)$ and $\rho\in[-1,1]$.
+  \item Know the one-way logic and the $\mathrm{Cov}=0$-but-dependent counterexamples.
+  \item Apply $E(X\pm Y)$ and $V(X\pm Y)=V(X)+V(Y)\pm2\mathrm{Cov}$.
+  \item State and use the $\sqrt n$-law: $\sigma_{\bar X}=\sigma/\sqrt n$.
+\end{enumerate}
+\end{document}
